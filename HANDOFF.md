@@ -11,7 +11,11 @@ Klangfarbe der 19 Beispiele, Median je Oktavband (dB): 45 Hz -22 | 90 -6 | 180 -
 Gelernt: Verbreiterung (Chorus, verstimmte Spieler, Hall auf beiden Seiten gleich) nie auf den Grundton legen, sonst
 schwimmt die Lautstärke von Taste zu Taste. `hs_engine_test` prüft das jetzt für jede Taste in jedem Preset.
 
-**Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
+**Design (21.12.2026):** altes Panel (Alu + Tastatur) wird ersetzt. Drei Vorschläge in Blender gerendert (`tools/design/`,
+`pip install bpy`; Schriften aus @fontsource als ttf daneben): A Regenfenster (Presetname mit dem Finger auf beschlagener
+Scheibe), B Letzte Spule (Bandmaschine), C Fünf Lichter (Samt, Messing, eine Lampe je Stimme). Auswahl steht aus.
+
+**Offen / nächster Schritt:** Design-Auswahl; Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
 Homepage-Karte, Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Labels `test` + `hold` entfernen.
 PARADIGM: Taste drücken, dann eine Taste ab C3 = Preset 1–20.
 
