@@ -1,7 +1,16 @@
 # HANDOFF – HEULSUSE
 
-**Status (21.12.2026):** Repo angelegt, noch kein Code. Bau eingeplant im Wochenplan am **Do 24.12.2026**.
-**Nächster Schritt:** Skill `swtdr34mz-plugin-standard` lesen → Build- und Auto-Merge-Abläufe direkt auf `main` legen → Engine bauen → GUI → erster PR mit `[major]`-Notiz (1.0).
+**Status (21.12.2026, abends):** Testversion gebaut (Branch `test/first-sound`, PR mit Labels `test` + `hold`: nur Windows).
+Engine komplett Physical Modelling in `dsp/Heul.h`, GUI erste Fassung (Material aus FRANZBÄR).
+Toms Klangziel (21.12.): „modernes, futuristisches Mellotron, extrem traurig/depressiv, extrem fett, juicy, wie ein
+Teppich, perfekt harmonisch ineinander“. Umgesetzt: Tasten fast gestimmt (detune × 0.25), gemeinsames Leiern für alle
+Stimmen, Sub-Oktave je Stimme, Glue-Kompressor, Tube-Sättigung, Stereo-Ensemble, dunkler 8-Linien-Hall („carpet“).
+Ausgewertet: 19 Klangbeispiele des Originals (Mono, sehr dunkel: 95 % der Energie unter ~0,6 kHz, Schwerpunkt ~700 Hz,
+lange Swells 1–7 s, Ausklang 5–13 s). Die Beispiele liegen NICHT im Repo.
+
+**Offen / nächster Schritt:** Toms Höreindruck abwarten → Klang nachschärfen; danach Manual (Homepage tools/manuals),
+Homepage-Karte, SIGNATURE-/Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Label `test` + `hold` entfernen.
+PARADIGM: Taste drücken, dann eine Taste C3–B4 = Preset 1–24.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 
