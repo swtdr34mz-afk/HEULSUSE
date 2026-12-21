@@ -96,7 +96,7 @@ if(HS_TOOLS)
         JucePlugin_IsMidiEffect=0 JucePlugin_EditorRequiresKeyboardFocus=0
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XSHM=0 JUCE_USE_XRENDER=0 JUCE_USE_XCURSOR=0
-        JUCE_MODAL_LOOPS_PERMITTED=0)
+        JUCE_MODAL_LOOPS_PERMITTED=1)
     juce_add_binary_data(HSToolData SOURCES ${HS_DATA})
     foreach(t hs_render)
         juce_add_console_app(${t} PRODUCT_NAME "${t}")

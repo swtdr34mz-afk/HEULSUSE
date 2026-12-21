@@ -4,6 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include "Heul.h"
+#include "SwtdMidiLearn.h"
 
 /* the parameters (their IDs never change after a release) */
 namespace hs {
@@ -12,9 +13,11 @@ inline const char *const ID[NPARAM] = { "darkness", "context", "waiting", "linge
 inline const char *const NAME[NPARAM] = { "darkness", "context", "waiting", "linger", "clouding", "stress", "weight", "focus", "looming", "altitude", "paradigm" };
 }
 
-class HeulsuseProcessor : public juce::AudioProcessor
+class HeulsuseProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
 public:
+    swtd::MidiLearn midiLearn;              /* right click on a control, move a controller: it is that control's */
+    swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
     HeulsuseProcessor();
     ~HeulsuseProcessor() override = default;
 

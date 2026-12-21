@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (HEULSUSE) */
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
+#include "SwtdMidiLearn.h"
 #include "BinaryData.h"
 #include "TipsText.h"
 #include "WindowSize.h"
@@ -49,10 +50,7 @@ bool Control::hostMenu(const juce::MouseEvent &e)
 {
     menuClick = e.mods.isPopupMenu();
     if (!menuClick) return false;
-    if (auto *ed = findParentComponentOfClass<juce::AudioProcessorEditor>())
-        if (auto *host = ed->getHostContext())
-            if (auto menu = host->getContextMenuForParameter(panel.proc.param(param)))
-                menu->showNativeMenu(ed->getMouseXYRelative());
+    swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param));       /* MIDI learn, then the host's own menu */
     return true;
 }
 void Control::begin() { if (!open) { open = true; swtd::gestureBegin(panel.proc.param(param)); } }
@@ -72,6 +70,15 @@ void Control::wheel(const juce::MouseWheelDetails &w, float dir)
     swtd::gestureTouch(this, panel.proc.param(param));
     setValue(value() + dir * (float)st * 0.02f);
 }
+
+/* waiting for a controller (MIDI Learn): an amber line around the control, breathing */
+static void waiting(juce::Graphics &g, const juce::Path &around, float phase)
+{
+    const float a = 0.55f + 0.45f * std::sin(phase);
+    g.setColour(AMBER.withAlpha(0.16f * a)); g.strokePath(around, juce::PathStrokeType(5.0f));
+    g.setColour(AMBER.withAlpha(0.35f + 0.6f * a)); g.strokePath(around, juce::PathStrokeType(1.8f));
+}
+bool Panel::learning(int p) const { return proc.midiLearn.isLearning(proc.apvts.getParameter(hs::ID[p])->getParameterIndex()); }
 
 /* ------------------------------------------------------------------------------------- knob --- */
 Knob::Knob(Panel &p, int pr, int i) : Control(p, pr), index(i) {}
@@ -99,6 +106,7 @@ void Knob::paint(juce::Graphics &g)
     cut({ 0.8f, 0.8f }, 3.6f, Colour(0xb0ffffff));
     cut({ -0.4f, -0.4f }, 3.6f, Colour(0x60000000));
     cut({ 0, 0 }, 3.2f, Colour(0xff10151d));
+    if (panel.learning(param)) { juce::Path o; o.addEllipse(getLocalBounds().toFloat().reduced(3.0f)); waiting(g, o, panel.breath); }
 }
 void Knob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
 void Knob::mouseDrag(const juce::MouseEvent &e)
@@ -113,6 +121,7 @@ void Fader::paint(juce::Graphics &g)
 {
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     g.drawImage(panel.art->fader, juce::Rectangle<float>(0, value() * (float)TRAVEL, 100, CAP_H), juce::RectanglePlacement::stretchToFit);
+    if (panel.learning(param)) { juce::Path o; o.addRoundedRectangle(15.0f, value() * (float)TRAVEL + 36.0f, 70.0f, 48.0f, 7.0f); waiting(g, o, panel.breath); }
 }
 void Fader::mouseDown(const juce::MouseEvent &e)
 {
@@ -135,6 +144,7 @@ void Button::paint(juce::Graphics &g)
     auto r = getLocalBounds().toFloat(); auto c = r.getCentre();
     if (dir == 0 && panel.proc.paradigm.load())         /* armed: the next key chooses; it glows around its rim */
         for (int i = 0; i < 6; i++) { float d = 20.0f + (float)i * 1.6f; g.setColour(AMBER.withAlpha(0.32f / (1.0f + (float)i))); g.drawEllipse(c.x - d, c.y - d, 2 * d, 2 * d, 1.8f); }
+    if (panel.learning(dir ? hs::ALTITUDE : hs::PRESET)) { juce::Path o; o.addEllipse(r.reduced(3.0f)); waiting(g, o, panel.breath); }
     if (!down) return;
     juce::Path p;                                       /* pressed: it sinks out of the light */
     if (dir == 0) p.addEllipse(c.x - 20, c.y - 20, 40, 40);
@@ -143,7 +153,8 @@ void Button::paint(juce::Graphics &g)
 }
 void Button::mouseDown(const juce::MouseEvent &e)
 {
-    if (e.mods.isPopupMenu()) return;
+    /* (PARADIGM's right click: a controller that runs through the presets) */
+    if (swtd::MidiLearn::showMenu(*this, e, panel.proc.param(dir ? hs::ALTITUDE : hs::PRESET))) return;
     down = true; repaint();
     if (dir == 0) { panel.proc.paradigm = !panel.proc.paradigm.load(); return; }
     /* both together (the other one held, or pressed just before): back to the middle */
@@ -392,6 +403,19 @@ void Panel::tick(float dt)
     for (auto *k : knobs) if (moved(k->param)) k->repaint();
     if (moved(hs::LOOMING)) looming.repaint();
     if (moved(hs::PRESET)) window.write(heul::PRESETS[juce::jlimit(0, heul::NPRESETS - 1, (int)std::lround(drawn[hs::PRESET]))].name, false);
+    /* a control that waits for its controller breathes; once more when it has it */
+    breath = std::fmod(breath + dt * 5.0f, 6.2831853f);
+    int waits = -1;
+    for (int i = 0; i < hs::NPARAM; i++) if (learning(i)) waits = i;
+    if (waits >= 0 || waits != waited) {
+        for (int w : { waits, waited }) {
+            for (auto *k : knobs) if (k->param == w) k->repaint();
+            if (w == hs::LOOMING) looming.repaint();
+            if (w == hs::ALTITUDE) { altDown.repaint(); altUp.repaint(); }
+            if (w == hs::PRESET) paradigm.repaint();
+        }
+        waited = waits;
+    }
     float o = proc.omen.load();
     if (std::abs(o - omen.shown) > 0.01f) { omen.shown += (o - omen.shown) * 0.35f; omen.repaint(); }
     if (bool a = proc.paradigm.load(); a != armed) { armed = a; paradigm.repaint(); }

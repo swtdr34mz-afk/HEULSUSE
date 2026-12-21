@@ -111,7 +111,8 @@ void HeulsuseProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBu
     for (const auto meta : midi) {
         int at = juce::jlimit(0, n, meta.samplePosition);
         if (at > pos) { engine.render(mono.data() + pos, right.data() + pos, at - pos); pos = at; }
-        handle(meta.getMessage());
+        const auto msg = meta.getMessage();
+        if (!midiLearn.handle(msg, *this)) handle(msg);
     }
     if (pos < n) engine.render(mono.data() + pos, right.data() + pos, n - pos);
     if (buf.getNumChannels() >= 2) { buf.copyFrom(0, 0, mono.data(), n); buf.copyFrom(1, 0, right.data(), n); }
@@ -129,6 +130,7 @@ void HeulsuseProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
     st.setProperty("uiScale", uiScale, nullptr);
+    midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
 void HeulsuseProcessor::setStateInformation(const void *data, int size)
@@ -137,6 +139,7 @@ void HeulsuseProcessor::setStateInformation(const void *data, int size)
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
             uiScale = (double)t.getProperty("uiScale", 0.0);
+            midiLearn.load(t, *this);
             apvts.replaceState(t);
         }
 }

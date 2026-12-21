@@ -132,6 +132,8 @@ public:
     Button altDown, altUp, paradigm;
     Lamp omen;
     Window window;
+    bool learning(int param) const;         /* MIDI Learn waits for a controller for it */
+    float breath = 0;
     juce::uint32 lastArrow = 0; int lastArrowDir = 0;
     juce::Image knobSprite[8][8], bg;
     float scale = 0;
@@ -139,7 +141,7 @@ private:
     void timerCallback() override;
     float drawn[hs::NPARAM] {};
     bool armed = false;
-    int seenNotes = 0;
+    int seenNotes = 0, waited = -1;
     float untilDrop = 1;
     juce::Random rnd;
 };
