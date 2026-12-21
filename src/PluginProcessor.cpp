@@ -11,7 +11,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout HeulsuseProcessor::layout()
     auto knob = [&](int p, float def) {
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { ID[p], 1 }, NAME[p], juce::NormalisableRange<float>(0.0f, 1.0f), def));
     };
-    knob(DARKNESS, 0.0f); knob(CONTEXT, 0.15f); knob(WAITING, 0.0f); knob(LINGER, 0.35f);
+    knob(DARKNESS, 0.0f); knob(CONTEXT, 0.0f); knob(WAITING, 0.0f); knob(LINGER, 0.35f);
     knob(CLOUDING, 0.0f); knob(STRESS, 0.0f); knob(WEIGHT, 0.0f); knob(FOCUS, 0.0f);
     knob(LOOMING, 0.8f);
     l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID { ID[ALTITUDE], 1 }, NAME[ALTITUDE], -3, 3, 0));
@@ -63,7 +63,7 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
     if (m.isNoteOn()) {
         int n = m.getNoteNumber();
         if (paradigm.load()) {
-            /* PARADIGM: the key chooses the preset (two octaves from C3 hold all of them) */
+            /* PARADIGM: the key chooses the preset (from C3 upwards) */
             int idx = ((n - 48) % 24 + 24) % 24;
             if (idx < heul::NPRESETS) {
                 auto *pr = params[PRESET];
@@ -75,7 +75,7 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
         }
         int live = engine.sounding();
         int alt = (int)std::lround(value(ALTITUDE));
-        int sn = juce::jlimit(0, 127, n + 12 * alt);       /* ALTITUDE moves the keys along the tapes */
+        int sn = juce::jlimit(0, 127, n + 12 * alt);       /* ALTITUDE: octaves */
         mapped[n & 127] = sn;
         engine.noteOn(sn);
         if (live >= heul::MAX_NOTES) omen = 1.0f;          /* a note gave way: the lamp flickers */
@@ -105,7 +105,7 @@ void HeulsuseProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBu
     auto &c = engine.c;
     c.darkness = value(DARKNESS); c.context = value(CONTEXT); c.waiting = value(WAITING); c.linger = value(LINGER);
     c.clouding = value(CLOUDING); c.stress = value(STRESS); c.weight = value(WEIGHT); c.focus = value(FOCUS);
-    c.looming = value(LOOMING); c.altitude = 0; c.preset = (int)std::lround(value(PRESET));
+    c.looming = value(LOOMING); c.preset = (int)std::lround(value(PRESET));
     if ((int)mono.size() < n) mono.assign((size_t)n, 0.0f);
     if ((int)right.size() < n) right.assign((size_t)n, 0.0f);
     int pos = 0;

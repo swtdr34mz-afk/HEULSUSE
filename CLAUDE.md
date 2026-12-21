@@ -13,8 +13,9 @@
 
 ## This repo
 - Start with HANDOFF.md.
-- `dsp/Heul.h`: the whole sound (header only, no JUCE): the physical models, the tape, the shared waver, the glue,
-  the ensemble, the carpet (hall), the panel's filters, the guard (-3 dBFS). The presets are the table PRESETS there.
+- `dsp/Heul.h`: the whole sound (header only, no JUCE): additive notes (partials x 3 players), one shared transport, the
+  glue, the ensemble, the hall, the panel's filters, the guard (-3 dBFS). The presets are the table PRESETS there.
+  NO noise sources (hiss, radio, breath) and no per-key randomness: unwanted. Keep the tests' limits (key to key, clean).
 - `src/Art.cpp`: the materials, copied from MF FRANZBAER.
 - Tests: `cmake -B build-tools -DHS_TOOLS=ON` - `hs_engine_test [dir]` (every preset, the rules; with a dir it writes
   the presets as WAVs), `hs_render out.png [scale] [preset]` (the panel as a picture, the state).

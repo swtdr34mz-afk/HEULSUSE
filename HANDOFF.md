@@ -1,16 +1,19 @@
 # HANDOFF – HEULSUSE
 
-**Status (21.12.2026, abends):** Testversion gebaut (Branch `test/first-sound`, PR mit Labels `test` + `hold`: nur Windows).
-Engine komplett Physical Modelling in `dsp/Heul.h`, GUI erste Fassung (Material aus FRANZBÄR).
-Toms Klangziel (21.12.): „modernes, futuristisches Mellotron, extrem traurig/depressiv, extrem fett, juicy, wie ein
-Teppich, perfekt harmonisch ineinander“. Umgesetzt: Tasten fast gestimmt (detune × 0.25), gemeinsames Leiern für alle
-Stimmen, Sub-Oktave je Stimme, Glue-Kompressor, Tube-Sättigung, Stereo-Ensemble, dunkler 8-Linien-Hall („carpet“).
-Ausgewertet: 19 Klangbeispiele des Originals (Mono, sehr dunkel: 95 % der Energie unter ~0,6 kHz, Schwerpunkt ~700 Hz,
-lange Swells 1–7 s, Ausklang 5–13 s). Die Beispiele liegen NICHT im Repo.
+**Status (21.12.2026, 2. Fassung am Abend):** Testversion auf Branch `test/first-sound`, PR #1 mit Labels `test` + `hold`
+(nur Windows). 1. Fassung (Wellenleiter-Modelle, Bandrauschen, Radio außerhalb des Tonumfangs, Verstimmung je Taste) klang
+beim Spielen schrecklich: Rauschen, jede Taste anders. Klangerzeugung deshalb komplett neu: additiv aus Teiltönen.
 
-**Offen / nächster Schritt:** Toms Höreindruck abwarten → Klang nachschärfen; danach Manual (Homepage tools/manuals),
-Homepage-Karte, SIGNATURE-/Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Label `test` + `hold` entfernen.
-PARADIGM: Taste drücken, dann eine Taste C3–B4 = Preset 1–24.
+**Klangregeln (verbindlich):** kein Rauschen, kein Radio, kein Zufall je Taste; jede Taste gestimmt, gleich laut wie die
+Nachbarn, jedes Mal gleich. Klangziel: modernes, futuristisches Mellotron, extrem traurig, fett, juicy, ein Teppich,
+harmonisch ineinander. Die Klangbeispiele sind die Referenz (liegen NICHT im Repo).
+Klangfarbe der 19 Beispiele, Median je Oktavband (dB): 45 Hz -22 | 90 -6 | 180 -5 | 355 -7 | 710 -16 | 1400 -28 | 2800 -54.
+Gelernt: Verbreiterung (Chorus, verstimmte Spieler, Hall auf beiden Seiten gleich) nie auf den Grundton legen, sonst
+schwimmt die Lautstärke von Taste zu Taste. `hs_engine_test` prüft das jetzt für jede Taste in jedem Preset.
+
+**Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
+Homepage-Karte, Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Labels `test` + `hold` entfernen.
+PARADIGM: Taste drücken, dann eine Taste ab C3 = Preset 1–20.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 
@@ -22,7 +25,7 @@ HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melan
 - Ca. 300 Presets. Pro Taste ein eigenes Sample (3–16 s), mind. 25 pro Preset, oft mehr Oktaven.
 - Mono, 16 Bit / 44,1 kHz, Mono-Ausgang. Alles tape-gefärbt, lo-fi/no-fi, oft leicht verstimmt.
 - One-Shots wie beim Mellotron: klingen beim Halten aus.
-- Außerhalb des Sample-Bereichs: Fax-/Radiosuchlauf-Störgeräusche, an den Rändern mit Noten gemischt.
+- Außerhalb des Sample-Bereichs: Fax-/Radiosuchlauf-Störgeräusche, an den Rändern mit Noten gemischt. (In HEULSUSE bewusst weggelassen.)
 - Starkes Pitchbend → Tape-Stop-Effekt.
 - MIDI In, MIDI Thru (als Out konfigurierbar), Mono-Klinke, DC 9–15 V. Regler senden CCs.
 - Schwächen: kein Speichern von Presets/Reglerständen, leiser Ausgang mit 50-Hz-Brummen, keine Pedal-Eingänge.
