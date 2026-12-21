@@ -1,0 +1,65 @@
+# HANDOFF – HEULSUSE
+
+**Status (21.12.2026):** Repo angelegt, noch kein Code. Bau eingeplant im Wochenplan am **Do 24.12.2026**.
+**Nächster Schritt:** Skill `swtdr34mz-plugin-standard` lesen → Build- und Auto-Merge-Abläufe direkt auf `main` legen → Engine bauen → GUI → erster PR mit `[major]`-Notiz (1.0).
+
+HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
+
+## Original – Fakten
+
+- Buch (72 Seiten, Geschichten/Gedichte/Illustrationen) + Synth. Das Buch ist zugleich das Handbuch; Kapitel 8 ordnet Melancholie-Arten, die Presets folgen dieser Ordnung.
+- 25 Tasten ohne Velocity und ohne Aftertouch; MIDI-Out sendet feste Velocity 111.
+- 5 Stimmen („one handful“). Ab der 6. Note wird die älteste abgeschnitten.
+- Ca. 300 Presets. Pro Taste ein eigenes Sample (3–16 s), mind. 25 pro Preset, oft mehr Oktaven.
+- Mono, 16 Bit / 44,1 kHz, Mono-Ausgang. Alles tape-gefärbt, lo-fi/no-fi, oft leicht verstimmt.
+- One-Shots wie beim Mellotron: klingen beim Halten aus.
+- Außerhalb des Sample-Bereichs: Fax-/Radiosuchlauf-Störgeräusche, an den Rändern mit Noten gemischt.
+- Starkes Pitchbend → Tape-Stop-Effekt.
+- MIDI In, MIDI Thru (als Out konfigurierbar), Mono-Klinke, DC 9–15 V. Regler senden CCs.
+- Schwächen: kein Speichern von Presets/Reglerständen, leiser Ausgang mit 50-Hz-Brummen, keine Pedal-Eingänge.
+
+## Bedienelemente (Original-Namen übernehmen, kleingeschrieben wie auf dem Panel)
+
+| Element | Funktion |
+|---|---|
+| looming (Fader) | Lautstärke für Swells, **invers**: zum Spieler ziehen = lauter |
+| altitude ◀ ▶ | Oktave runter/hoch, beide zusammen = Reset |
+| darkness | Pitch runter bis −3 Oktaven, stufenlos, ohne Markierung |
+| context | Tape-Anlauf: wie lange der Ton braucht, bis er auf Tempo/Tonhöhe ist; Pitch-Instabilität; Pitch-Hüllkurve (wirkt teils mit linger zusammen) |
+| waiting | Attack |
+| linger | Release; ganz aufgedreht = Sample startet nach dem Ausklingen neu (Loop); bei manchen Presets Tape-Stopp beim Loslassen |
+| clouding | Tiefpass |
+| stress | Resonanz des Tiefpasses |
+| weight | Hochpass |
+| focus | Resonanz des Hochpasses |
+| paradigm (Taster) | Preset-Seiten aufrufen, dann Preset per Tastenkombi innerhalb einer Oktave wählen (z. B. C# + G) |
+| omen (LED) | Status-Leuchte neben paradigm |
+
+## Optik (aus Referenzbildern vom 21.12.2026 – Bilder NICHT ins Repo, Repo ist öffentlich)
+
+- Panel hellgrau/fast weiß, gebürstetes Alu, sichtbare Schrauben in den Ecken und an der Vorderkante.
+- Seitenteile aus dunkelbraunem, grob strukturiertem Holz (Original: alte Dielen von Arbeiterhäusern aus Eindhoven).
+- Oben links der looming-Fader (schwarze Kappe, senkrechter Schlitz), daneben zwei schwarze Dreieck-Taster (altitude).
+- 8 schwarze, kegelförmige, gerippte Drehknöpfe in 2 versetzten Reihen à 4:
+  oben darkness · context · waiting · linger, unten clouding · stress · weight · focus.
+- Beschriftung: fette Grotesk, klein, schwarz, unter den Bedienelementen.
+- Links neben der Tastatur ein Streifen mit gravierten waagerechten Linien, darin omen (kleine Ring-LED, leuchtet bläulich-weiß) und paradigm (runder schwarzer Taster).
+- Rechts oben eine Strichgrafik im Bauhaus-/Konstruktivismus-Stil (konzentrische Kreise, großer Kreis, Pfeil im Kreis, Schraffuren) mit dem Schriftzug.
+- 25 Tasten (C–C), weiße Tasten hellgrau, schwarze Tasten glänzend, Tastatur in einer Wanne versenkt.
+- Buchcover: Bauhaus-Farbflächen (Orange, Violett, Blau, Rot, Rosa, Oliv) mit derselben Strichgrafik.
+
+**Für HEULSUSE:** nah dran, aber nicht zu nah (wie T000R!/DRUMFRUIT). Eigene Strichgrafik und eigener Schriftzug „heulsuse“, kein Melancholytron-Logo. Holz, Alu, Knopfform und die poetischen Namen dürfen bleiben. Abnutzung laut Plugin-Standard (Staub, feine Kratzer, kein Knopf exakt gleich). Bauhaus-Farben aus dem Buch passen gut fürs „?“-Fenster.
+
+## Klang – wichtig
+
+- **Keine Samples von FRAKnoise übernehmen.** Eigene Klänge: selbst erzeugt (Synthese/Physical Modelling) und pro Taste vorgerendert oder live, dann durch eine eigene Tape-Kette (Wow/Flutter, Sättigung, Bandrauschen, leichte Verstimmung).
+- Klanggruppen wie im Original: Bass, Glocken/Perkussion, Blech, Zupfer/Gitarre/Mandoline, Orgel, Pianos (auch rückwärts/kaputt), Holzbläser/Reeds, Synths, Streicher, Chöre (leicht verstimmt), Sonstiges (Triller, langsame Tonfolgen) – die Klangnamen auf der Original-Seite sind auch Alltagsdinge (Auto, Ampel, Fabrik, Qualle, Deuren, Raam …).
+- Presets nach Arten der Melancholie sortieren (Verlust von jemandem, Verlust von etwas, verlorene Natur …).
+- Preset-Konzept laut Plugin-Standard prüfen (Init + SIGNATURE?) – bei einem reinen Preset-Instrument evtl. Ausnahme, mit Tom klären.
+
+## Besser als das Original
+
+- Presets und Reglerstände speichern, kein Brummen, ordentlicher Pegel.
+- Optional Stereo-Breite – aber Mono-Charakter als Standard.
+- „?“-Fenster als kleines Buch: kurze eigene Texte zu jeder Melancholie-Kategorie.
+- Mac-Icon-Kürzel: **HLSS**.
