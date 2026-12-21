@@ -13,7 +13,7 @@ namespace hs_ui {
 /* the pictures and fonts: kept while an editor is open, freed with the last one */
 struct Art {
     Art();
-    juce::Image panel, knobs, fader, tag;     /* 2 pixels a unit; knobs: 8 rows, one groove's turn in 8 steps */
+    juce::Image panel, knobs, fader, tag;     /* 2 pixels a unit; knobs: 8 rows, one ridge's turn in 8 steps */
     juce::Image fog, night, drops;                  /* the window: 1.5 pixels a unit */
     juce::Typeface::Ptr hand;
 };

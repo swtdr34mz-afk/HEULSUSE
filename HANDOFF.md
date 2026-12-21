@@ -15,7 +15,9 @@ schwimmt die Lautstärke von Taste zu Taste. `hs_engine_test` prüft das jetzt f
 geschrieben (Klick links/rechts = zurück/vor, Rechtsklick = Liste), jede Note lässt einen Tropfen laufen (tief links, hoch
 rechts), Spuren beschlagen wieder. Kein Keyboard auf dem Panel. Bilder in `res/` kommen aus Blender: `tools/design/`
 (`pip install bpy`; rain.py -> window.py = Scheibe, `scene.py A_parts <ordner>/ 100 56` = Panel, Knöpfe in 8 Drehphasen,
-Fader, pack.py = nach res/; Pfade oben in den Skripten anpassen, Schriften Jost/Reenie Beanie aus @fontsource).
+Fader; danach pack.py = nach res/. lower.png = untere Panelhälfte, wird auf panel.png = ganzes Panel gelegt; Pfade oben in den Skripten anpassen, Schriften Jost/Reenie Beanie aus @fontsource).
+Regler: gedrehtes Aluminium (kreisförmiger Schliff, polierte Fase, feine Rändelung, gefräste Kerbe); die ersten
+schwarzen Kappen mit weichen Rillen wirkten „geschmolzen“ und sind raus. Metall braucht eigene Lichter (light linking).
 `hs_render out.png [scale] [preset] [sekunden]` rendert und prüft das Panel (Überlappung, Fenstergröße, Kosten, Tropfen).
 
 **Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),

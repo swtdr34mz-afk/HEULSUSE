@@ -5,7 +5,8 @@ for i,x in enumerate(k): o.paste(x.crop((0,0,2000,240)),(0,240*i))
 o.save(R+'knobs.jpg',quality=93,subsampling=0)
 for n in('fog','night'): x=Image.open(P+n+'.png').convert('RGB'); print(n,x.size); x.save(R+n+'.jpg',quality=93,subsampling=0)
 import numpy as np, cv2
-x=np.asarray(Image.open(P+'panel.png').convert('RGB')).astype(np.float32); H,W=x.shape[:2]     # beyond the rounded case: dark
+full=Image.open(P+'panel.png').convert('RGB'); low=Image.open(P+'lower.png').convert('RGB'); print('lower',low.size); full.paste(low,(0,1640-low.size[1]))
+x=np.asarray(full).astype(np.float32); H,W=x.shape[:2]     # beyond the rounded case: dark
 yy,xx=np.mgrid[0:H,0:W]; hx,hy,rr=W/2-7,H/2-7,54; dx=np.abs(xx+.5-W/2)-hx+rr; dy=np.abs(yy+.5-H/2)-hy+rr
 d=np.hypot(np.maximum(dx,0),np.maximum(dy,0))+np.minimum(np.maximum(dx,dy),0)-rr; m=np.clip(-d/2,0,1)[...,None]
 Image.fromarray((x*m+np.array([8,12,19])*(1-m)).astype(np.uint8)).save(R+'panel.jpg',quality=93,subsampling=0)

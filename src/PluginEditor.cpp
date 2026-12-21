@@ -78,22 +78,27 @@ Knob::Knob(Panel &p, int pr, int i) : Control(p, pr), index(i) {}
 bool Knob::hitTest(int x, int y) { return P2((float)x, (float)y).getDistanceFrom({ SIZE * 0.5f, SIZE * 0.5f }) < SIZE * 0.5f; }
 void Knob::paint(juce::Graphics &g)
 {
-    /* the whole cap turns: its grooves come round every 360 / 28 degrees, so eight steps of one groove are every
-       position; the pointer and the scuffs on the top turn with it */
-    const float a = (-135.0f + 270.0f * value()), c = SIZE * 0.5f;
-    float turn = std::fmod((a + 135.0f) / (360.0f / 28.0f), 1.0f);
+    /* the whole knob turns: its knurling comes round every 6 degrees, so eight steps of one ridge are every position.
+       The lamp's two fans on the turned face stay where they are, as on real metal; the milled notch goes round */
+    const float a = -135.0f + 270.0f * value(), c = SIZE * 0.5f, rad = a * PI / 180.0f;
+    float turn = std::fmod((a + 135.0f) / 6.0f, 1.0f);
     const auto &img = panel.knobSprite[index][(int)(turn * 8.0f) & 7];
     g.drawImage(img, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
-    g.addTransform(juce::AffineTransform::rotation(a * PI / 180.0f, c, c));
-    juce::Random own(index * 77 + 5);
-    for (int i = 0; i < 5; i++) {
-        float r = 6.0f + own.nextFloat() * 24.0f, from = own.nextFloat() * 6.28f, len = 0.15f + own.nextFloat() * 0.5f;
-        juce::Path p; p.addCentredArc(c + own.nextFloat() * 6 - 3, c + own.nextFloat() * 6 - 3, r, r, 0, from, from + len, true);
-        g.setColour(juce::Colours::white.withAlpha(0.025f + 0.05f * own.nextFloat())); g.strokePath(p, juce::PathStrokeType(0.7f));
+    const P2 dir(std::sin(rad), -std::cos(rad)), mid(c, c);
+    juce::Random own(index * 77 + 5);                   /* a few hairlines, each knob its own */
+    for (int i = 0; i < 4; i++) {
+        float r = 10.0f + own.nextFloat() * 22.0f, from = rad + own.nextFloat() * 6.28f, len = 0.12f + own.nextFloat() * 0.35f;
+        juce::Path p; p.addCentredArc(c, c, r, r, 0, from, from + len, true);
+        g.setColour(Colour(0xff10151c).withAlpha(0.06f + 0.08f * own.nextFloat())); g.strokePath(p, juce::PathStrokeType(0.6f));
     }
-    juce::Rectangle<float> line(c - 1.9f, c - 35.0f, 3.8f, 24.0f);
-    g.setColour(Colour(0x70000000)); g.fillRoundedRectangle(line.expanded(0.7f), 2.0f);
-    g.setColour(INK.interpolatedWith(Colour(0xffb9b6a8), own.nextFloat() * 0.5f)); g.fillRoundedRectangle(line, 1.4f);
+    /* the notch: cut into the face, its far wall catches the lamp (which stands at the top left) */
+    auto cut = [&](P2 off, float w, Colour col) {
+        juce::Path p; p.startNewSubPath(mid + dir * 15.0f + off); p.lineTo(mid + dir * 35.5f + off);
+        g.setColour(col); g.strokePath(p, juce::PathStrokeType(w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    };
+    cut({ 0.8f, 0.8f }, 3.6f, Colour(0xb0ffffff));
+    cut({ -0.4f, -0.4f }, 3.6f, Colour(0x60000000));
+    cut({ 0, 0 }, 3.2f, Colour(0xff10151d));
 }
 void Knob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
 void Knob::mouseDrag(const juce::MouseEvent &e)
