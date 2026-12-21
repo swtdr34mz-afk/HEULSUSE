@@ -40,7 +40,6 @@ void HeulsuseProcessor::prepareToPlay(double sr, int block)
     mono.assign((size_t)juce::jmax(block, 512), 0.0f);
     right.assign((size_t)juce::jmax(block, 512), 0.0f);
     for (int i = 0; i < 128; i++) mapped[i] = i;
-    keys.reset();
 }
 
 void HeulsuseProcessor::setValue(int p, float v)
@@ -78,6 +77,7 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
         int sn = juce::jlimit(0, 127, n + 12 * alt);       /* ALTITUDE: octaves */
         mapped[n & 127] = sn;
         engine.noteOn(sn);
+        lastNote = sn; notes++;
         if (live >= heul::MAX_NOTES) omen = 1.0f;          /* a note gave way: the lamp flickers */
         sustained.erase(std::remove(sustained.begin(), sustained.end(), sn), sustained.end());
     } else if (m.isNoteOff()) {
@@ -101,7 +101,6 @@ void HeulsuseProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBu
 {
     juce::ScopedNoDenormals nd;
     const int n = buf.getNumSamples();
-    keys.processNextMidiBuffer(midi, 0, n, true);
     auto &c = engine.c;
     c.darkness = value(DARKNESS); c.context = value(CONTEXT); c.waiting = value(WAITING); c.linger = value(LINGER);
     c.clouding = value(CLOUDING); c.stress = value(STRESS); c.weight = value(WEIGHT); c.focus = value(FOCUS);

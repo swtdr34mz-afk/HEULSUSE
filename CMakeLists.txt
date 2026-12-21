@@ -66,9 +66,10 @@ juce_add_plugin(Heulsuse
     BLUETOOTH_PERMISSION_ENABLED TRUE
     BLUETOOTH_PERMISSION_TEXT "HEULSUSE uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
-set(HS_DATA fonts/LiberationSans-Bold.ttf fonts/LiberationSans-Regular.ttf res/swtdr34mz-tag.png)
+set(HS_DATA fonts/ReenieBeanie.ttf res/swtdr34mz-tag.png res/panel.jpg res/knobs.jpg res/fader.png
+    res/fog.jpg res/night.jpg res/drops.png)
 juce_add_binary_data(HSData SOURCES ${HS_DATA})
-set(HS_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/Art.cpp)
+set(HS_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp)
 set(HS_INCLUDES dsp src common)
 
 target_sources(Heulsuse PRIVATE ${HS_SOURCES})

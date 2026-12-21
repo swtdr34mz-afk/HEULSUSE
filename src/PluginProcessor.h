@@ -45,11 +45,11 @@ public:
     float value(int p) const { return params[p]->convertFrom0to1(params[p]->getValue()); }
     void setValue(int p, float v);
 
-    /* the panel's keyboard and PARADIGM: notes from the editor go in with the next block */
-    juce::MidiKeyboardState keys;
+    /* what the panel shows */
     std::atomic<bool> paradigm { false };     /* armed: the next key chooses a preset */
     std::atomic<float> omen { 0.0f };          /* the lamp: how much is sounding (a flash when a note gives way) */
     std::atomic<int> held { 0 };
+    std::atomic<int> notes { 0 }, lastNote { 60 };     /* every note counts one up: a drop on the window */
     double uiScale = 0.0;                      /* the window's size in this project (0: not set yet) */
 
     juce::AudioProcessorValueTreeState apvts;

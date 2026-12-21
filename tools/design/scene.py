@@ -100,4 +100,4 @@ exec(open(D+which+'.py').read())
 cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=W; co=bpy.data.objects.new('c',cam); co.location=(0,0,20); sc.collection.objects.link(co); sc.camera=co
 r=sc.render; r.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=spp; sc.cycles.use_denoising=True; sc.cycles.max_bounces=6; sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
 r.resolution_x=1800; r.resolution_y=int(1800*H/W); r.resolution_percentage=pct; r.filepath=out; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=globals().get('EXPO',0)
-bpy.ops.render.render(write_still=True)
+globals().get('RENDER',lambda:bpy.ops.render.render(write_still=True))()
