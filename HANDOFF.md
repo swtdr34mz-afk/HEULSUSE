@@ -1,7 +1,39 @@
 # HANDOFF – HEULSUSE
 
-**Status (21.12.2026):** Repo angelegt, noch kein Code. Bau eingeplant im Wochenplan am **Do 24.12.2026**.
-**Nächster Schritt:** Skill `swtdr34mz-plugin-standard` lesen → Build- und Auto-Merge-Abläufe direkt auf `main` legen → Engine bauen → GUI → erster PR mit `[major]`-Notiz (1.0).
+**Status (21.12.2026, 3. Fassung):** Testversion auf Branch `test/first-sound`, PR #1 mit Labels `test` + `hold`
+(nur Windows). 1. Fassung (Wellenleiter-Modelle, Bandrauschen, Radio außerhalb des Tonumfangs, Verstimmung je Taste) klang
+beim Spielen schrecklich: Rauschen, jede Taste anders. 2. Fassung (additiv,
+5 Stimmen) klang in allen Presets gleich und knackte bei Akkorden mit 6–8 Tönen. 3. Fassung: pro Preset berechnete
+Bandstreifen (`dsp/Tapes.h`), jedes der 19 Presets nach genau einem Klangbeispiel (Reihenfolge = Beispiel 1–16, 18–20;
+Körperkurve per `tools/fit/fit.py` angepasst), 12 Stimmen, Sättigung je Stimme, weicher Begrenzer. Schwächste Treffer:
+Snow Bells, Frozen Zither, Closing Time, Drunk Mandolin. MIDI Learn auf allen Reglern (Rechtsklick).
+
+**Klangregeln (verbindlich):** kein Rauschen, kein Radio, kein Zufall je Taste; jede Taste gestimmt, gleich laut wie die
+Nachbarn, jedes Mal gleich. Klangziel: modernes, futuristisches Mellotron, extrem traurig, fett, juicy, ein Teppich,
+harmonisch ineinander. Die Klangbeispiele sind die Referenz (liegen NICHT im Repo).
+Klangfarbe der 19 Beispiele, Median je Oktavband (dB): 45 Hz -22 | 90 -6 | 180 -5 | 355 -7 | 710 -16 | 1400 -28 | 2800 -54.
+Gelernt: Verbreiterung (Chorus, verstimmte Spieler, Hall auf beiden Seiten gleich) nie auf den Grundton legen, sonst
+schwimmt die Lautstärke von Taste zu Taste. `hs_engine_test` prüft das jetzt für jede Taste in jedem Preset.
+
+**Design (21.12.2026, gewählt): Regenfenster.** Nachtblauer Klavierlack, beschlagene Scheibe, Presetname mit dem Finger
+geschrieben (Klick links/rechts = zurück/vor, Rechtsklick = Liste), jede Note lässt einen Tropfen laufen (tief links, hoch
+rechts), Spuren beschlagen wieder. Kein Keyboard auf dem Panel. Bilder in `res/` kommen aus Blender: `tools/design/`
+(`pip install bpy`; rain.py -> window.py = Scheibe, `scene.py A_parts <ordner>/ 100 56` = Panel, Knöpfe in 8 Drehphasen,
+Fader; danach pack.py = nach res/. lower.png = untere Panelhälfte, wird auf panel.png = ganzes Panel gelegt; Pfade oben in den Skripten anpassen, Schriften Jost/Reenie Beanie aus @fontsource).
+Regler: gedrehtes Aluminium (kreisförmiger Schliff, polierte Fase, feine Rändelung, gefräste Kerbe); die ersten
+schwarzen Kappen mit weichen Rillen wirkten „geschmolzen“ und sind raus. Metall braucht eigene Lichter (light linking).
+`hs_render out.png [scale] [preset] [sekunden]` rendert und prüft das Panel (Überlappung, Fenstergröße, Kosten, Tropfen).
+
+**Eigene Namen, vier neue Regler (21.12.2026, spät):** nichts heißt mehr wie beim Original (die Tabelle unten beschreibt das
+Original). sink = darkness, wobble = context, arrive = waiting, stay = linger, closer = looming, octave = altitude,
+mood = paradigm, pulse = omen. Die vier Filterregler sind raus, dafür reverb (Kathedrale, oben Oktav-Schimmer), chorus
+(6 Stimmen, Bass bleibt stehen), dst (je Taste eigene Verzerrung mit Unteroktave, Höhen gedämpft: nie schrill), drown (rückwärts + eine
+Oktave tiefer, nur Oktaven = immer harmonisch). `hs_engine_test` misst jeden Regler über den ganzen Weg in jedem Preset.
+Neue Wörter aufs Panel: `ONLY_PANEL=1 python3 scene.py A_parts parts/ 100 56`, dann pack.py (Regler-Bilder bleiben).
+
+**Stand:** Release 1.0 freigegeben (22.12.2026) mit den 19 Presets. **Offen:** Rückmeldungen von Usern, Presets nachschärfen
+(schwächste Treffer siehe oben).
+MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 
@@ -13,7 +45,7 @@ HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melan
 - Ca. 300 Presets. Pro Taste ein eigenes Sample (3–16 s), mind. 25 pro Preset, oft mehr Oktaven.
 - Mono, 16 Bit / 44,1 kHz, Mono-Ausgang. Alles tape-gefärbt, lo-fi/no-fi, oft leicht verstimmt.
 - One-Shots wie beim Mellotron: klingen beim Halten aus.
-- Außerhalb des Sample-Bereichs: Fax-/Radiosuchlauf-Störgeräusche, an den Rändern mit Noten gemischt.
+- Außerhalb des Sample-Bereichs: Fax-/Radiosuchlauf-Störgeräusche, an den Rändern mit Noten gemischt. (In HEULSUSE bewusst weggelassen.)
 - Starkes Pitchbend → Tape-Stop-Effekt.
 - MIDI In, MIDI Thru (als Out konfigurierbar), Mono-Klinke, DC 9–15 V. Regler senden CCs.
 - Schwächen: kein Speichern von Presets/Reglerständen, leiser Ausgang mit 50-Hz-Brummen, keine Pedal-Eingänge.
@@ -55,7 +87,7 @@ HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melan
 - **Keine Samples von FRAKnoise übernehmen.** Eigene Klänge: selbst erzeugt (Synthese/Physical Modelling) und pro Taste vorgerendert oder live, dann durch eine eigene Tape-Kette (Wow/Flutter, Sättigung, Bandrauschen, leichte Verstimmung).
 - Klanggruppen wie im Original: Bass, Glocken/Perkussion, Blech, Zupfer/Gitarre/Mandoline, Orgel, Pianos (auch rückwärts/kaputt), Holzbläser/Reeds, Synths, Streicher, Chöre (leicht verstimmt), Sonstiges (Triller, langsame Tonfolgen) – die Klangnamen auf der Original-Seite sind auch Alltagsdinge (Auto, Ampel, Fabrik, Qualle, Deuren, Raam …).
 - Presets nach Arten der Melancholie sortieren (Verlust von jemandem, Verlust von etwas, verlorene Natur …).
-- Preset-Konzept laut Plugin-Standard prüfen (Init + SIGNATURE?) – bei einem reinen Preset-Instrument evtl. Ausnahme, mit Tom klären.
+- Preset-Konzept laut Plugin-Standard prüfen (Init + SIGNATURE?) – bei einem reinen Preset-Instrument evtl. Ausnahme, noch klären.
 
 ## Besser als das Original
 

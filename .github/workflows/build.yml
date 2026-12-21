@@ -79,7 +79,7 @@ jobs:
           cmake --build build-tools --target hs_engine_test hs_render
           mkdir -p shots demos
           build-tools/hs_engine_test demos
-          xvfb-run -a build-tools/hs_render_artefacts/Release/hs_render shots/panel.png 1.0 0
+          xvfb-run -a build-tools/hs_render_artefacts/Release/hs_render shots/panel.png 1.0 0 5
       - uses: actions/upload-artifact@v4
         with:
           name: HEULSUSE-panel

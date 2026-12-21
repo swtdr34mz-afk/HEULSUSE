@@ -13,9 +13,11 @@
 
 ## This repo
 - Start with HANDOFF.md.
-- `dsp/Heul.h`: the whole sound (header only, no JUCE): the physical models, the tape, the shared waver, the glue,
-  the ensemble, the carpet (hall), the panel's filters, the guard (-3 dBFS). The presets are the table PRESETS there.
-- `src/Art.cpp`: the materials, copied from MF FRANZBAER.
+- `dsp/Tapes.h`: computes a strip per 4th key (sustained loop / struck); `dsp/Presets.h`: the presets (one line each) and
+  their body curves (`Curves.inc`, fitted by `tools/fit`); `dsp/Heul.h`: plays them (12 notes, drive per voice, transport,
+  glue, hall, the four effects, guard at -3 dBFS) and the `Library` all instances share. Header only, no JUCE.
+  NO noise sources (hiss, radio, breath) and no per-key randomness: unwanted. Keep the tests' limits (key to key, clicks with 8-note chords, no two presets alike).
+- The panel's pictures (`res/`) come from the 3D scene in `tools/design/`; the window (`hs_ui::Window`) is drawn live.
 - Tests: `cmake -B build-tools -DHS_TOOLS=ON` - `hs_engine_test [dir]` (every preset, the rules; with a dir it writes
-  the presets as WAVs), `hs_render out.png [scale] [preset]` (the panel as a picture, the state).
+  the presets as WAVs), `hs_render out.png [scale] [preset] [seconds]` (the panel as a picture, its tests).
 - A PR with the label `test` builds Windows only (a version to listen to).
