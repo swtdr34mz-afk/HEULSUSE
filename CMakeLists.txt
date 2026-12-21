@@ -110,4 +110,6 @@ endif()
 # the engine's own test (no JUCE): every preset played, the rules of the instrument
 if(HS_TOOLS)
     add_executable(hs_engine_test tools/hs_engine_test.cpp)
+    find_package(Threads REQUIRED)
+    target_link_libraries(hs_engine_test PRIVATE Threads::Threads)
 endif()

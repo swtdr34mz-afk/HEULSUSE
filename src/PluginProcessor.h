@@ -59,6 +59,7 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+    juce::SharedResourcePointer<heul::Library> tapes;       /* (one library for all instances) */
     heul::Engine engine;
     juce::RangedAudioParameter *params[hs::NPARAM] {};
     std::vector<float> mono, right;

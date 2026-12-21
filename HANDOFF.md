@@ -1,8 +1,12 @@
 # HANDOFF – HEULSUSE
 
-**Status (21.12.2026, 2. Fassung am Abend):** Testversion auf Branch `test/first-sound`, PR #1 mit Labels `test` + `hold`
+**Status (21.12.2026, 3. Fassung):** Testversion auf Branch `test/first-sound`, PR #1 mit Labels `test` + `hold`
 (nur Windows). 1. Fassung (Wellenleiter-Modelle, Bandrauschen, Radio außerhalb des Tonumfangs, Verstimmung je Taste) klang
-beim Spielen schrecklich: Rauschen, jede Taste anders. Klangerzeugung deshalb komplett neu: additiv aus Teiltönen.
+beim Spielen schrecklich: Rauschen, jede Taste anders. 2. Fassung (additiv,
+5 Stimmen) klang in allen Presets gleich und knackte bei Akkorden mit 6–8 Tönen. 3. Fassung: pro Preset berechnete
+Bandstreifen (`dsp/Tapes.h`), jedes der 19 Presets nach genau einem Klangbeispiel (Reihenfolge = Beispiel 1–16, 18–20;
+Körperkurve per `tools/fit/fit.py` angepasst), 12 Stimmen, Sättigung je Stimme, weicher Begrenzer. Schwächste Treffer:
+Snow Bells, Frozen Zither, Closing Time, Drunk Mandolin. MIDI Learn auf allen Reglern (Rechtsklick).
 
 **Klangregeln (verbindlich):** kein Rauschen, kein Radio, kein Zufall je Taste; jede Taste gestimmt, gleich laut wie die
 Nachbarn, jedes Mal gleich. Klangziel: modernes, futuristisches Mellotron, extrem traurig, fett, juicy, ein Teppich,
@@ -22,7 +26,7 @@ schwarzen Kappen mit weichen Rillen wirkten „geschmolzen“ und sind raus. Met
 
 **Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
 Homepage-Karte, Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Labels `test` + `hold` entfernen.
-PARADIGM: Taste drücken, dann eine Taste ab C3 = Preset 1–20.
+PARADIGM: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 
@@ -76,7 +80,7 @@ HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melan
 - **Keine Samples von FRAKnoise übernehmen.** Eigene Klänge: selbst erzeugt (Synthese/Physical Modelling) und pro Taste vorgerendert oder live, dann durch eine eigene Tape-Kette (Wow/Flutter, Sättigung, Bandrauschen, leichte Verstimmung).
 - Klanggruppen wie im Original: Bass, Glocken/Perkussion, Blech, Zupfer/Gitarre/Mandoline, Orgel, Pianos (auch rückwärts/kaputt), Holzbläser/Reeds, Synths, Streicher, Chöre (leicht verstimmt), Sonstiges (Triller, langsame Tonfolgen) – die Klangnamen auf der Original-Seite sind auch Alltagsdinge (Auto, Ampel, Fabrik, Qualle, Deuren, Raam …).
 - Presets nach Arten der Melancholie sortieren (Verlust von jemandem, Verlust von etwas, verlorene Natur …).
-- Preset-Konzept laut Plugin-Standard prüfen (Init + SIGNATURE?) – bei einem reinen Preset-Instrument evtl. Ausnahme, mit Tom klären.
+- Preset-Konzept laut Plugin-Standard prüfen (Init + SIGNATURE?) – bei einem reinen Preset-Instrument evtl. Ausnahme, noch klären.
 
 ## Besser als das Original
 

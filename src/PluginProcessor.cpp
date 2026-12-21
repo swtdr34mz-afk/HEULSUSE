@@ -11,7 +11,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout HeulsuseProcessor::layout()
     auto knob = [&](int p, float def) {
         l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { ID[p], 1 }, NAME[p], juce::NormalisableRange<float>(0.0f, 1.0f), def));
     };
-    knob(DARKNESS, 0.0f); knob(CONTEXT, 0.0f); knob(WAITING, 0.0f); knob(LINGER, 0.35f);
+    knob(DARKNESS, 0.0f); knob(CONTEXT, 0.0f); knob(WAITING, 0.0f); knob(LINGER, 0.3f);
     knob(CLOUDING, 0.0f); knob(STRESS, 0.0f); knob(WEIGHT, 0.0f); knob(FOCUS, 0.0f);
     knob(LOOMING, 0.8f);
     l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID { ID[ALTITUDE], 1 }, NAME[ALTITUDE], -3, 3, 0));
@@ -36,7 +36,8 @@ bool HeulsuseProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 
 void HeulsuseProcessor::prepareToPlay(double sr, int block)
 {
-    engine.prepare((float)sr);
+    engine.c.preset = (int)std::lround(value(PRESET));
+    engine.prepare((float)sr, *tapes);
     mono.assign((size_t)juce::jmax(block, 512), 0.0f);
     right.assign((size_t)juce::jmax(block, 512), 0.0f);
     for (int i = 0; i < 128; i++) mapped[i] = i;
@@ -114,6 +115,7 @@ void HeulsuseProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBu
         const auto msg = meta.getMessage();
         if (!midiLearn.handle(msg, *this)) handle(msg);
     }
+    if (isNonRealtime()) engine.load(true);
     if (pos < n) engine.render(mono.data() + pos, right.data() + pos, n - pos);
     if (buf.getNumChannels() >= 2) { buf.copyFrom(0, 0, mono.data(), n); buf.copyFrom(1, 0, right.data(), n); }
     else { for (int i = 0; i < n; i++) mono[(size_t)i] = 0.5f * (mono[(size_t)i] + right[(size_t)i]); buf.copyFrom(0, 0, mono.data(), n); }

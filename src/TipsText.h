@@ -14,6 +14,6 @@ static const swtd::TipText kTips[] = {
     { "LOOMING", "The level. Pull it towards you for a swell." },
     { "ALTITUDE", "Octave down / up. Both at once: back to the middle." },
     { "PARADIGM", "Press, then a key: that key's preset (from C3 upwards). Right-click: MIDI Learn." },
-    { "OMEN", "Lights with what is sounding. Flickers when a sixth note pushes the oldest out." },
+    { "OMEN", "Lights with what is sounding. Flickers when a thirteenth note pushes the oldest out." },
     { "WINDOW", "The preset, written on the glass. Click the left or right half: previous / next. Right-click: the list." },
 };
