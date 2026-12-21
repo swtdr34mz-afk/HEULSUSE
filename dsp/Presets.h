@@ -10,7 +10,7 @@ struct Preset {
     const char *name, *family;
     int kind;               /* the kind of melancholy (see KINDS) */
     Recipe tape;
-    float attack, release;  /* s (the least; WAITING and LINGER add to them) */
+    float attack, release;  /* s (the least; ARRIVE and STAY change to them) */
     float shut;             /* Hz: how dark a note begins before it opens with its swell (0: open at once) */
     float wow, wowHz;       /* cents, Hz: the machine's waver, all the notes together */
     float trem, tremHz;     /* dB, Hz */

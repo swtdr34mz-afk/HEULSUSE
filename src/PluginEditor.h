@@ -52,7 +52,7 @@ private:
     const int index;
 };
 
-class Fader : public Control         /* LOOMING: pulled towards you (down) is louder */
+class Fader : public Control         /* CLOSER: pulled towards you (down) is louder */
 {
 public:
     Fader(Panel &p, int param) : Control(p, param) {}
@@ -63,7 +63,7 @@ public:
     static constexpr int TRAVEL = 160, CAP_H = 120;
 };
 
-class Button : public juce::Component       /* ALTITUDE's two triangles (dir -1, 1) and PARADIGM (dir 0) */
+class Button : public juce::Component       /* OCTAVE's two triangles (dir -1, 1) and MOOD (dir 0) */
 {
 public:
     Button(Panel &p, int d) : dir(d), panel(p) {}
@@ -76,7 +76,7 @@ private:
     Panel &panel;
 };
 
-class Lamp : public juce::Component         /* OMEN */
+class Lamp : public juce::Component         /* PULSE */
 {
 public:
     explicit Lamp(Panel &p) : panel(p) { setInterceptsMouseClicks(false, false); }
@@ -128,9 +128,9 @@ public:
     HeulsuseProcessor &proc;
     juce::SharedResourcePointer<Art> art;
     juce::OwnedArray<Knob> knobs;
-    Fader looming;
-    Button altDown, altUp, paradigm;
-    Lamp omen;
+    Fader closer;
+    Button altDown, altUp, mood;
+    Lamp pulse;
     Window window;
     bool learning(int param) const;         /* MIDI Learn waits for a controller for it */
     float breath = 0;

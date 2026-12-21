@@ -95,7 +95,7 @@ def plight(x,y,z,p,col,r=.05):
     l=bpy.data.lights.new('p','POINT'); l.energy=p; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('p',l); sc.collection.objects.link(o); o.location=(x,y,z)
 def world(c,s):
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(*c,1); w.node_tree.nodes['Background'].inputs[1].default_value=s
-VAL=dict(darkness=.35,context=.12,waiting=.4,linger=.7,clouding=.3,stress=.1,weight=.08,focus=.0)
+VAL=dict(sink=.35,wobble=.12,arrive=.4,stay=.7,reverb=.3,chorus=.1,dst=.08,drown=.0)
 exec(open(D+which+'.py').read())
 cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=W; co=bpy.data.objects.new('c',cam); co.location=(0,0,20); sc.collection.objects.link(co); sc.camera=co
 r=sc.render; r.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=spp; sc.cycles.use_denoising=True; sc.cycles.max_bounces=6; sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False

@@ -17,10 +17,10 @@ namespace {
 constexpr float PI = 3.14159265f;
 /* where things are (panel units, as in the 3D scene) */
 constexpr float KNOB_X[8] = { 315, 439, 563, 687, 827, 951, 1075, 1199 }, KNOB_Y = 615, KNOB_X0 = 255;
-const int KNOB_PARAM[8] = { hs::DARKNESS, hs::CONTEXT, hs::WAITING, hs::LINGER, hs::CLOUDING, hs::STRESS, hs::WEIGHT, hs::FOCUS };
+const int KNOB_PARAM[8] = { hs::SINK, hs::WOBBLE, hs::ARRIVE, hs::STAY, hs::REVERB, hs::CHORUS, hs::DST, hs::DROWN };
 constexpr int FADER_X = 145, FADER_TOP = 535;
 const IRect WINDOW(102, 85, 1296, 366);
-const P2 ALT_DOWN(1330, 580), ALT_UP(1400, 580), PARADIGM_AT(1330, 695), OMEN_AT(1405, 695);
+const P2 ALT_DOWN(1330, 580), ALT_UP(1400, 580), MOOD_AT(1330, 695), PULSE_AT(1405, 695);
 constexpr float BASE_Y = 788;               /* the wordmark's line: the ?, the Ko-fi button and the maker's tag sit on it */
 const Colour INK(0xffd3d9e0), AMBER(0xffffa24a);
 juce::Image picture(const char *data, int size) { return juce::ImageFileFormat::loadFrom(data, (size_t)size); }
@@ -142,9 +142,9 @@ void Fader::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetai
 void Button::paint(juce::Graphics &g)
 {
     auto r = getLocalBounds().toFloat(); auto c = r.getCentre();
-    if (dir == 0 && panel.proc.paradigm.load())         /* armed: the next key chooses; it glows around its rim */
+    if (dir == 0 && panel.proc.mood.load())         /* armed: the next key chooses; it glows around its rim */
         for (int i = 0; i < 6; i++) { float d = 20.0f + (float)i * 1.6f; g.setColour(AMBER.withAlpha(0.32f / (1.0f + (float)i))); g.drawEllipse(c.x - d, c.y - d, 2 * d, 2 * d, 1.8f); }
-    if (panel.learning(dir ? hs::ALTITUDE : hs::PRESET)) { juce::Path o; o.addEllipse(r.reduced(3.0f)); waiting(g, o, panel.breath); }
+    if (panel.learning(dir ? hs::OCTAVE : hs::PRESET)) { juce::Path o; o.addEllipse(r.reduced(3.0f)); waiting(g, o, panel.breath); }
     if (!down) return;
     juce::Path p;                                       /* pressed: it sinks out of the light */
     if (dir == 0) p.addEllipse(c.x - 20, c.y - 20, 40, 40);
@@ -153,15 +153,15 @@ void Button::paint(juce::Graphics &g)
 }
 void Button::mouseDown(const juce::MouseEvent &e)
 {
-    /* (PARADIGM's right click: a controller that runs through the presets) */
-    if (swtd::MidiLearn::showMenu(*this, e, panel.proc.param(dir ? hs::ALTITUDE : hs::PRESET))) return;
+    /* (MOOD's right click: a controller that runs through the presets) */
+    if (swtd::MidiLearn::showMenu(*this, e, panel.proc.param(dir ? hs::OCTAVE : hs::PRESET))) return;
     down = true; repaint();
-    if (dir == 0) { panel.proc.paradigm = !panel.proc.paradigm.load(); return; }
+    if (dir == 0) { panel.proc.mood = !panel.proc.mood.load(); return; }
     /* both together (the other one held, or pressed just before): back to the middle */
     auto now = juce::Time::getMillisecondCounter();
     bool both = (dir < 0 ? panel.altUp.down : panel.altDown.down) || (panel.lastArrowDir == -dir && now - panel.lastArrow < 250);
-    auto *p = panel.proc.param(hs::ALTITUDE);
-    float nv = both ? 0.0f : juce::jlimit(-3.0f, 3.0f, panel.proc.value(hs::ALTITUDE) + (float)dir);
+    auto *p = panel.proc.param(hs::OCTAVE);
+    float nv = both ? 0.0f : juce::jlimit(-3.0f, 3.0f, panel.proc.value(hs::OCTAVE) + (float)dir);
     swtd::gestureBegin(p); p->setValueNotifyingHost(p->convertTo0to1(nv)); swtd::gestureEnd(p);
     panel.lastArrow = now; panel.lastArrowDir = dir;
 }
@@ -373,7 +373,7 @@ void Window::mouseDown(const juce::MouseEvent &e)
 
 /* ------------------------------------------------------------------------------------ panel --- */
 Panel::Panel(HeulsuseProcessor &p)
-    : proc(p), looming(*this, hs::LOOMING), altDown(*this, -1), altUp(*this, 1), paradigm(*this, 0), omen(*this), window(*this)
+    : proc(p), closer(*this, hs::CLOSER), altDown(*this, -1), altUp(*this, 1), mood(*this, 0), pulse(*this), window(*this)
 {
     window.setBounds(WINDOW); addAndMakeVisible(window);
     for (int i = 0; i < 8; i++) {
@@ -381,9 +381,9 @@ Panel::Panel(HeulsuseProcessor &p)
         k->setBounds((int)KNOB_X[i] - Knob::SIZE / 2, (int)KNOB_Y - Knob::SIZE / 2, Knob::SIZE, Knob::SIZE);
         addAndMakeVisible(k);
     }
-    looming.setBounds(FADER_X - 50, FADER_TOP - Fader::CAP_H / 2, 100, Fader::TRAVEL + Fader::CAP_H); addAndMakeVisible(looming);
+    closer.setBounds(FADER_X - 50, FADER_TOP - Fader::CAP_H / 2, 100, Fader::TRAVEL + Fader::CAP_H); addAndMakeVisible(closer);
     auto at = [this](juce::Component &c, P2 o, int w, int h) { c.setBounds((int)o.x - w / 2, (int)o.y - h / 2, w, h); addAndMakeVisible(c); };
-    at(altDown, ALT_DOWN, 64, 64); at(altUp, ALT_UP, 64, 64); at(paradigm, PARADIGM_AT, 64, 64); at(omen, OMEN_AT, 100, 80);
+    at(altDown, ALT_DOWN, 64, 64); at(altUp, ALT_UP, 64, 64); at(mood, MOOD_AT, 64, 64); at(pulse, PULSE_AT, 100, 80);
     for (int i = 0; i < hs::NPARAM; i++) drawn[i] = proc.value(i);
     window.write(heul::PRESETS[(int)drawn[hs::PRESET]].name, true);
     seenNotes = proc.notes.load();
@@ -401,7 +401,7 @@ void Panel::tick(float dt)
 {
     auto moved = [this](int p) { float v = proc.value(p); if (v == drawn[p]) return false; drawn[p] = v; return true; };
     for (auto *k : knobs) if (moved(k->param)) k->repaint();
-    if (moved(hs::LOOMING)) looming.repaint();
+    if (moved(hs::CLOSER)) closer.repaint();
     if (moved(hs::PRESET)) window.write(heul::PRESETS[juce::jlimit(0, heul::NPRESETS - 1, (int)std::lround(drawn[hs::PRESET]))].name, false);
     /* a control that waits for its controller breathes; once more when it has it */
     breath = std::fmod(breath + dt * 5.0f, 6.2831853f);
@@ -410,15 +410,15 @@ void Panel::tick(float dt)
     if (waits >= 0 || waits != waited) {
         for (int w : { waits, waited }) {
             for (auto *k : knobs) if (k->param == w) k->repaint();
-            if (w == hs::LOOMING) looming.repaint();
-            if (w == hs::ALTITUDE) { altDown.repaint(); altUp.repaint(); }
-            if (w == hs::PRESET) paradigm.repaint();
+            if (w == hs::CLOSER) closer.repaint();
+            if (w == hs::OCTAVE) { altDown.repaint(); altUp.repaint(); }
+            if (w == hs::PRESET) mood.repaint();
         }
         waited = waits;
     }
-    float o = proc.omen.load();
-    if (std::abs(o - omen.shown) > 0.01f) { omen.shown += (o - omen.shown) * 0.35f; omen.repaint(); }
-    if (bool a = proc.paradigm.load(); a != armed) { armed = a; paradigm.repaint(); }
+    float o = proc.pulse.load();
+    if (std::abs(o - pulse.shown) > 0.01f) { pulse.shown += (o - pulse.shown) * 0.35f; pulse.repaint(); }
+    if (bool a = proc.mood.load(); a != armed) { armed = a; mood.repaint(); }
     /* every note a drop, low ones left, high ones right; a long chord lets one go now and then */
     int n = proc.notes.load();
     if (n != seenNotes) { seenNotes = n; window.drop(juce::jlimit(0.0f, 1.0f, ((float)proc.lastNote.load() - 33.0f) / 60.0f)); untilDrop = 1.6f; }
@@ -466,7 +466,7 @@ HeulsuseEditor::HeulsuseEditor(HeulsuseProcessor &p) : AudioProcessorEditor(p), 
     tips->setFinder([this](juce::Component &c, juce::Point<int>) {
         swtd::Found f;
         if (auto *ctl = dynamic_cast<Control *>(&c)) f.param = proc.param(ctl->param);
-        else if (auto *b = dynamic_cast<Button *>(&c)) f.label = b->dir ? "ALTITUDE" : "PARADIGM";
+        else if (auto *b = dynamic_cast<Button *>(&c)) f.label = b->dir ? "OCTAVE" : "MOOD";
         else if (dynamic_cast<Window *>(&c)) f.label = "WINDOW";
         return f;
     });

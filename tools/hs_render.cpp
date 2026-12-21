@@ -56,7 +56,7 @@ int main(int argc, char **argv)
         os.flush();
         /* nothing on the panel touches its neighbour, nothing sticks out of the editor (the ? and Ko-fi included) */
         juce::Array<juce::Component *> all;
-        for (auto *c : panel.getChildren()) if (c != &panel.omen) all.add(c);
+        for (auto *c : panel.getChildren()) if (c != &panel.pulse) all.add(c);
         for (auto *c : ed->getChildren()) if (c != &panel && dynamic_cast<juce::TooltipWindow *>(c) == nullptr && c->isVisible() && c->getWidth() < 60) all.add(c);
         auto box = [&](juce::Component *c) { return ed->getLocalArea(c, c->getLocalBounds()).toFloat().reduced(dynamic_cast<hs_ui::Knob *>(c) ? 0.0f : 6.0f * (float)scale); };
         for (int i = 0; i < all.size(); i++) {
@@ -76,7 +76,7 @@ int main(int argc, char **argv)
         };
         InsideMenus inside; inside.home = ed.get(); juce::LookAndFeel::setDefaultLookAndFeel(&inside);
         for (auto *k : panel.knobs) rightClick(*k, hs::NAME[k->param]);
-        rightClick(panel.looming, "looming"); rightClick(panel.altDown, "altitude"); rightClick(panel.altUp, "altitude"); rightClick(panel.paradigm, "paradigm");
+        rightClick(panel.closer, "closer"); rightClick(panel.altDown, "octave"); rightClick(panel.altUp, "octave"); rightClick(panel.mood, "mood");
         juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
         auto send = [&](int cc, int v) { m.addEvent(juce::MidiMessage::controllerEvent(1, cc, v), 0); proc.processBlock(b, m); m.clear(); };
         for (int i = 0; i < hs::NPARAM; i++) {
@@ -95,11 +95,28 @@ int main(int argc, char **argv)
             for (int i = 0; i < hs::NPARAM; i++) if (again.midiLearn.ccFor(again.param(i)->getParameterIndex()) != 20 + i) fail(juce::String("its controller was not saved: ") + hs::NAME[i]);
         }
         proc.setCurrentProgram(preset);
+        /* every knob reaches the sound; OCTAVE and MOOD do what they say */
+        auto sound = [&](int p, float v) {
+            HeulsuseProcessor one; one.setNonRealtime(true); if (p >= 0) one.setValue(p, v);
+            one.prepareToPlay(48000, 480); std::vector<float> o; m.addEvent(juce::MidiMessage::noteOn(1, 57, (juce::uint8)100), 0);
+            for (int i = 0; i < 150; i++) { if (i == 80) m.addEvent(juce::MidiMessage::noteOff(1, 57), 0); one.processBlock(b, m); m.clear(); for (int k = 0; k < 480; k++) o.push_back(b.getSample(0, k)); }
+            return o;
+        };
+        const auto plain = sound(-1, 0);
+        for (int p = hs::SINK; p <= hs::CLOSER; p++) {
+            auto o = sound(p, p == hs::CLOSER ? 0.3f : 0.8f); double d = 0, e = 0;
+            for (size_t i = 0; i < o.size(); i++) { d += (o[i] - plain[i]) * (o[i] - plain[i]); e += plain[i] * plain[i]; }
+            if (d < 0.05 * e) fail(juce::String("does nothing: ") + hs::NAME[p]);
+        }
+        proc.setValue(hs::OCTAVE, 2); m.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8)100), 0); proc.processBlock(b, m); m.clear();
+        if (proc.lastNote != 84) fail("octave"); proc.setValue(hs::OCTAVE, 0);
+        proc.mood = true; m.addEvent(juce::MidiMessage::noteOn(1, 55, (juce::uint8)100), 0); proc.processBlock(b, m); m.clear(); spin(100);
+        if (proc.getCurrentProgram() != 7) fail("mood"); proc.setCurrentProgram(preset);
         /* the state comes back as it was */
-        proc.setValue(hs::DARKNESS, 0.37f);
+        proc.setValue(hs::SINK, 0.37f);
         juce::MemoryBlock mb; proc.getStateInformation(mb);
         HeulsuseProcessor other; other.setStateInformation(mb.getData(), (int)mb.getSize());
-        if (std::abs(other.value(hs::DARKNESS) - 0.37f) > 0.01f || other.getCurrentProgram() != preset) fail("the state did not come back");
+        if (std::abs(other.value(hs::SINK) - 0.37f) > 0.01f || other.getCurrentProgram() != preset) fail("the state did not come back");
     }
     printf(failures ? "FAILED\n" : "ok\n");
     return failures ? 1 : 0;

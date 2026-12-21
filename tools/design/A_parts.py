@@ -34,22 +34,22 @@ slab(rrect(0,0,W-.05,H-.05,.28),[rrect(wx,wy,ww,wh,.42)],-.3,.12,lac,.05)
 slab(rrect(wx,wy,ww+.02,wh+.02,.42),[rrect(wx,wy,ww-.24,wh-.24,.32)],-.28,.05,rub,.05)     # the rubber seal
 pic(D+'rain.png',wx,wy,-.2,ww,wh,.72); pane(wx,wy,-.1,ww,wh,glass('g',rough=.05))
 caps=[]
-names=['darkness','context','waiting','linger','clouding','stress','weight','focus']
+names=['sink','wobble','arrive','stay','reverb','chorus','dst','drown']
 for i,nm in enumerate(names):
     x=-4.35+i*1.24+(.16 if i>3 else 0); y=-2.05; a=ang(VAL[nm])+random.uniform(-.02,.02)
     caps.append(knob3(x,y,.475,.50,60))
     text(nm,x,y-.80,.125,.235,'jost',ink)
-# looming: the pull towards you
+# closer: the pull towards you
 x=-6.05; box(x,-2.05,.05,.1,2.0,.075,dk,.02)
 for k in range(9): box(x-.36,-1.17-k*.22,.12,.14 if k%4 else .22,.012,.004,ink,.001)
 FY=-2.05; brushed=mat('brushed',(.62,.63,.65),.27,1,.05,70,.05,stretch=(1,40,1))
 fcap=[box(x,FY,.14,.62,.40,.34,brushed,.028),box(x,FY,.478,.62,.035,.006,gap,.001)]; metals+=fcap
-text('looming',x,-3.35,.125,.235,'jost',ink)
+text('closer',x,-3.35,.125,.235,'jost',ink)
 def tri(x,y,d,m):
     s=.27; slab([(x-d*s*.55,y+s*.8),(x-d*s*.55,y-s*.8),(x+d*s*.85,y)],[],.1,.3,m,.045)
-tri(5.80,-1.70,-1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); tri(6.50,-1.70,1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); text('altitude',6.15,-2.25,.125,.21,'jost',ink)
+tri(5.80,-1.70,-1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); tri(6.50,-1.70,1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); text('octave',6.15,-2.25,.125,.21,'jost',ink)
 PX=5.80; OX=6.55
-lathe(PX,-2.85,.12,[(.27,0),(.27,.05),(.24,.07)],metal,96); f=lathe(PX,-2.85,.14,[(.20,0),(.20,.1),(.185,.115),(.18,.115),(.02,.105)],face,128); f.modifiers.clear(); metals.append(f); text('paradigm',PX,-3.35,.125,.21,'jost',ink); text('omen',OX,-3.35,.125,.21,'jost',ink)
+lathe(PX,-2.85,.12,[(.27,0),(.27,.05),(.24,.07)],metal,96); f=lathe(PX,-2.85,.14,[(.20,0),(.20,.1),(.185,.115),(.18,.115),(.02,.105)],face,128); f.modifiers.clear(); metals.append(f); text('mood',PX,-3.35,.125,.21,'jost',ink); text('pulse',OX,-3.35,.125,.21,'jost',ink)
 lathe(OX,-2.85,.12,[(.13,0),(.13,.03),(.10,.05)],metal,64)
 lens=mat('lens',(.05,.02,.008),.12,0,coat=1); lampo=lathe(OX,-2.85,.13,[(.085,0),(.075,.05),(.04,.08),(.005,.085)],lens,48)
 text('heulsuse',-6.52,-3.78,.125,.30,'jost',ink,'LEFT',1.5)
@@ -68,7 +68,8 @@ def RENDER():
     # the knobs: 8 steps from one groove to the next, each with its own dirt
     for o in fcap: o.hide_render=True
     region(-4.95,-2.65,5.05,-1.45); sc.cycles.samples=80
-    for k in range(8):
+    import os
+    for k in ([] if os.environ.get('ONLY_PANEL') else range(8)):       # (new words on the panel: ONLY_PANEL=1)
         for o in caps: o.rotation_euler[2]=-math.radians(360/60*k/8)
         go(O+f'knobs{k}.png')
     for o in caps: o.rotation_euler[2]=0       # (their shadows belong to the panel's picture; the sprites cover the caps)

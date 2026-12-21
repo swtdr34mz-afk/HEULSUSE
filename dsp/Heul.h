@@ -87,21 +87,29 @@ struct Svf {
 
 /* ------------------------------------------------------------------------------ the controls --- */
 struct Controls {
-    float darkness = 0;     /* 0..1: down to -3 octaves */
-    float context = 0;      /* 0..1: the tape's spin-up and how unsteady it runs */
-    float waiting = 0;      /* 0..1: the swell (attack) */
-    float linger = 0.3f;    /* 0..1: the fade (release); 1: the note stays */
-    float clouding = 0, stress = 0;     /* the lowpass closes; its resonance */
-    float weight = 0, focus = 0;        /* the highpass opens; its resonance */
-    float looming = 0.8f;   /* 0..1: the level (1: pulled all the way towards you) */
+    float sink = 0;         /* 0..1: the pitch goes down, up to 3 octaves */
+    float wobble = 0;       /* 0..1: how unsteady the tape runs, and how it comes up to speed */
+    float arrive = 0;       /* 0..1: the swell (attack) */
+    float stay = 0.3f;      /* 0..1: the fade (release), 0.3: the preset's own; 1: the note stays */
+    float reverb = 0, chorus = 0, dst = 0, drown = 0;
+    float closer = 0.8f;    /* 0..1: the level (1: pulled all the way towards you) */
     float bend = 0;         /* -1..1 */
     int preset = 0;
 };
-inline float waitingSeconds(float v) { return 8.0f * v * v * v; }
-inline float lingerSeconds(float v) { return 0.03f + 14.0f * v * v * v; }
-constexpr float LINGER_LOOP = 0.985f;     /* from here on the notes stay */
+/* every part of a knob's way does something: the swell is heard from the first tenth on; the fade goes from the
+   preset's own both ways, by the same factor per step */
+inline float arriveSeconds(float v, const Preset &p)
+{
+    const float most = p.tape.kind == STRUCK ? std::min(4.0f, 0.28f * p.tape.decay) : 8.0f;     /* (a struck note is gone after that) */
+    return most * std::pow(v, p.tape.kind == STRUCK ? 1.3f : 1.7f);
+}
+constexpr float STAY_LOOP = 0.985f, STAY_OWN = 0.3f;        /* from STAY_LOOP on the notes stay */
+inline float staySeconds(float v, float own)
+{
+    return v <= STAY_OWN ? 0.03f * std::pow(own / 0.03f, v / STAY_OWN) : own * std::pow(14.0f / own, (v - STAY_OWN) / (STAY_LOOP - STAY_OWN));
+}
 
-struct Transport { float ratio = 1, speed = 1, breath = 0, trem = 1; };
+struct Transport { float dst0 = 0, dst1 = 0, ratio = 1, speed = 1, breath = 0, trem = 1; };
 
 /* ------------------------------------------------------------------------------ one note --- */
 struct Voice {
@@ -112,19 +120,30 @@ struct Voice {
     const Preset *p = nullptr; const Tape *tape = nullptr; Kind kind = SUSTAINED;
     double pos = 0;
     float base = 1, t = 0, amp = 0, fade = 1, spin = 0, lpL = 0, lpR = 0, lpL2 = 0, lpR2 = 0;
+    float env = 0, dx[2] = {}, ds[2] = { 1, 1 };        /* DST's memory */
 
     void prepare(float r) { sr = r; active = false; }
-    void start(int nt, const Preset &pr, const TapeSet &set, uint64_t when, float context)
+    void start(int nt, const Preset &pr, const TapeSet &set, uint64_t when, float wobble)
     {
         p = &pr; note = nt; age = when; active = held = true; stolen = false; kind = set.kind;
         tape = &set.tape[std::clamp((nt - FIRST_KEY + KEY_STEP / 2) / KEY_STEP, 0, NTAPES - 1)];
         base = keyHz((float)nt) / tape->hz * TAPE_SR / sr;
-        pos = 0; t = 0; amp = 0; fade = 1; spin = -500.0f * context * context; lpL = lpR = lpL2 = lpR2 = 0;
+        pos = 0; t = 0; amp = 0; fade = 1; spin = -700.0f * wobble * wobble; lpL = lpR = lpL2 = lpR2 = 0; env = dx[0] = dx[1] = 0; ds[0] = ds[1] = 1;
     }
     void release() { held = false; }
     void steal() { held = false; stolen = true; }
 
     static float soft(float x) { x = clampf(x * 2.2f, -3.0f, 3.0f); return x * (27.0f + x * x) / (27.0f + 9.0f * x * x) / 2.2f; }
+    /* DST: up to 44 dB into a rounded clip, a little lopsided (warm). Each key has its own, so a chord stays a chord and
+       grows thick instead of grinding, with an octave below; antialiased (the clip's integral), and as loud as before, whatever the gain */
+    static float dirtGain(float a) { return dbToGain(14.0f + 30.0f * a); }
+    float dirt(float x, float G, int ear, float make, float in)
+    {
+        const float bias = 0.3f * in, v = x * G + bias, s = std::sqrt(1.0f + v * v);
+        const float y = (v + dx[ear]) / (s + ds[ear]) - bias / std::sqrt(1.0f + bias * bias);
+        dx[ear] = v; ds[ear] = s;
+        return x + (y * make - x) * in;
+    }
     static float hermite(float a, float b, float c, float d, float f)
     {
         float c1 = 0.5f * (c - a), c2 = a - 2.5f * b + 2.0f * c - 0.5f * d, c3 = 0.5f * (d - a) + 1.5f * (b - c);
@@ -142,25 +161,38 @@ struct Voice {
         if (!active) return;
         const Preset &P = *p;
         const float dt = (float)k / sr;
-        const bool stays = cc.linger >= LINGER_LOOP && !stolen;
-        const float att = P.attack + waitingSeconds(cc.waiting);
+        const bool stays = cc.stay >= STAY_LOOP && !stolen;
+        const float att = P.attack + arriveSeconds(cc.arrive, P);
         if (!held) {
             if (stolen) fade = std::max(0.0f, fade - dt / 0.035f);
-            else if (!stays) fade *= std::exp(-dt / (0.35f * std::max(ending ? 3.0f : P.release, lingerSeconds(cc.linger))));   /* (a stopping tape is heard to its end) */
+            else if (!stays) fade *= std::exp(-dt / (0.35f * staySeconds(cc.stay, ending ? 3.0f : P.release)));   /* (a stopping tape is heard to its end) */
         }
         t += dt;
         const float to = (stolen ? smooth01(fade) : fade) * smooth01(t / std::max(0.0025f, att)) * dbToGain(P.breath * 0.5f * tr.breath) * tr.trem;
         const float step = (to - amp) / (float)k;
         const float d = drive * tape->gain, up = 1.0f / drive;
-        spin *= std::exp(-dt / (0.08f + 1.2f * cc.context));
+        spin *= std::exp(-dt / (0.08f + 1.2f * cc.wobble));
         const double inc = (double)base * (double)tr.ratio * std::pow(2.0, (double)spin / 1200.0);
         /* the sound opens as it swells (a bow, a breath) */
         const float open = P.shut <= 0 ? 1.0f : std::min(1.0f, TAU * P.shut * std::pow(9000.0f / P.shut, smooth01(t / (att * 1.3f + 0.05f))) / sr);
+        const bool dirty = tr.dst0 > 0.0005f || tr.dst1 > 0.0005f;
+        const float in = std::min(1.0f, 5.0f * tr.dst1), thick = kind == STRUCK ? 0.0038f : 0.02f;
+        const float deep = 1.1f * smooth01(1.4f * tr.dst1), follow = coef(0.02f, sr); const double half = 0.5 * (double)tape->hz / (double)TAPE_SR;
+        float G = dirtGain(tr.dst0); const float dG = (dirtGain(tr.dst1) - G) / (float)k;
         for (int j = 0; j < k; j++) {
             amp += step;
             /* every key drives its own strip (a chord through one tape would grind its notes against each other) */
-            float l = soft(head(pos) * d) * up * amp, r = l;
-            if (kind == SUSTAINED) r = soft(head(pos + LOOP / 2) * d) * up * amp;
+            float l = soft(head(pos) * d) * up, r = l;
+            if (kind == SUSTAINED) r = soft(head(pos + LOOP / 2) * d) * up;
+            if (dirty) {
+                /* an octave below the key, as strong as the key itself is just now, goes into the clip with it: it growls */
+                env += (std::abs(l) + std::abs(r) - env) * follow;
+                const double turns = pos * half; const float sub = env * deep * std::sin(TAU * (float)(turns - std::floor(turns)));
+                l += sub; r += sub;
+                G += dG; const float mk = std::sqrt(1.0f + thick * G * G) / G, own = l;
+                l = dirt(l, G, 0, mk, in); r = kind == SUSTAINED ? dirt(r, G, 1, mk, in) : (r == own ? l : r);
+            }
+            l *= amp; r *= amp;
             if (open < 1.0f) { lpL += (l - lpL) * open; lpR += (r - lpR) * open; lpL2 += (lpL - lpL2) * open; lpR2 += (lpR - lpR2) * open; l = lpL2; r = lpR2; }
             L[j] += l * 0.92f + r * 0.22f; R[j] += r * 0.92f + l * 0.22f;
             pos += inc;
@@ -174,14 +206,15 @@ struct Voice {
 /* ------------------------------------------------------------------------------ the hall --- */
 struct Carpet {
     Delay d[8];
+    float size = 1, middle = 0.28f, tone = 2600;
     float z[8] = {}, len[8] = {}, cur[8] = {}, ph[8] = {}, off[8] = {}, sr = 48000, damp = 0.25f, hpL = 0, hpR = 0, hpC = 0.01f;
     int tick = 0;
     void prepare(float rate)
     {
         sr = rate;
         const float ms[8] = { 43.7f, 51.3f, 59.9f, 67.1f, 73.3f, 83.9f, 91.1f, 101.7f };
-        for (int i = 0; i < 8; i++) { len[i] = ms[i] * sr / 1000.0f; cur[i] = len[i]; d[i].init((int)(len[i] + 0.002f * sr) + 64); ph[i] = (float)i * 0.79f; }
-        damp = coef(1.0f / (TAU * 2600.0f), sr); hpC = coef(1.0f / (TAU * 110.0f), sr);
+        for (int i = 0; i < 8; i++) { len[i] = size * ms[i] * sr / 1000.0f; cur[i] = len[i]; d[i].init((int)(len[i] + 0.002f * sr) + 64); ph[i] = (float)i * 0.79f; }
+        damp = coef(1.0f / (TAU * tone), sr); hpC = coef(1.0f / (TAU * 110.0f), sr);
         clear();
     }
     void clear() { for (auto &x : d) x.clear(); for (auto &v : z) v = 0; hpL = hpR = 0; }
@@ -197,7 +230,7 @@ struct Carpet {
                 for (int j = i; j < i + h; j++) { float x = a[j], y = a[j + h]; a[j] = x + y; a[j + h] = x - y; }
         for (int i = 0; i < 8; i++) { z[i] += (a[i] * 0.35355339f * decay - z[i]) * damp; d[i].push((i & 1 ? inR : inL) * 0.5f + z[i]); }
         /* around the notes, not on them: mostly opposite left and right, so it lifts no key and swallows none */
-        float side = (o[0] + o[2] + o[4] + o[6]) * 0.5f, mid = (o[1] + o[3] + o[5] + o[7]) * 0.5f * 0.28f;
+        float side = (o[0] + o[2] + o[4] + o[6]) * 0.5f, mid = (o[1] + o[3] + o[5] + o[7]) * 0.5f * middle;
         oL = mid + side; oR = mid - side;
     }
 };
@@ -218,14 +251,81 @@ struct Ensemble {
     }
 };
 
+/* CHORUS: six voices, three an ear, slow and wide. The lowest octave stays where it is (or keys would swim) */
+struct Chorus {
+    Delay d[2]; float sr = 48000, low[2] = {}, c = 0.02f, ph[3] = { 0, 2, 4 }, t[6] = {}, now[6] = {}; int tick = 0;
+    void prepare(float rate) { sr = rate; for (auto &x : d) x.init((int)(0.04f * sr)); c = coef(1.0f / (TAU * 190.0f), sr); clear(); }
+    void clear() { for (auto &x : d) x.clear(); low[0] = low[1] = 0; for (int i = 0; i < 6; i++) t[i] = now[i] = 0.012f * sr; }
+    void run(float &l, float &r, float a)
+    {
+        low[0] += (l - low[0]) * c; low[1] += (r - low[1]) * c;
+        const float hl = l - low[0], hr = r - low[1];
+        d[0].push(hl); d[1].push(hr);
+        if (a < 0.0005f) return;
+        if ((tick++ & 7) == 0)
+            for (int i = 0; i < 3; i++) {
+                static const float HZ[3] = { 0.37f, 0.59f, 0.88f }, MS[3] = { 8.5f, 13.0f, 18.5f };
+                ph[i] += 8.0f * TAU * HZ[i] / sr; if (ph[i] > TAU) ph[i] -= TAU;
+                const float m = (0.9f + 2.1f * a) * std::sin(ph[i]);
+                t[i] = (MS[i] + m) * 0.001f * sr; t[i + 3] = (MS[i] + 1.1f - m) * 0.001f * sr;
+            }
+        float w[2] = {};
+        for (int i = 0; i < 6; i++) { now[i] += (t[i] - now[i]) * 0.02f; w[i / 3] += d[(i / 3) ^ (i & 1)].read(now[i]); }
+        const float wet = 0.85f * std::sin(std::pow(a, 0.7f) * PI / 2), dry = 1.0f - 0.45f * a;
+        l = low[0] + hl * dry + w[0] * wet; r = low[1] + hr * dry + w[1] * wet;
+    }
+};
+/* DROWN: what was just played comes back from below - backwards, at its pitch and an octave down, over and over, darker
+   and darker, until hardly anything is left of the note itself. Only octaves: it is in tune with whatever is played */
+struct Drown {
+    Delay d[2]; Svf lp[2][2]; float sr = 48000, t = 0, len = 40000, wave = 0, back[2] = {}, wet[2] = {}; int tick = 0;
+    void prepare(float rate) { sr = rate; len = 0.92f * sr; for (auto &x : d) x.init((int)(1.95f * sr)); clear(); }
+    void clear() { for (auto &x : d) x.clear(); for (auto &x : lp) for (auto &y : x) y = Svf(); back[0] = back[1] = 0; }
+    void run(float &l, float &r, float a)
+    {
+        d[0].push(l + 0.45f * a * back[1]); d[1].push(r + 0.45f * a * back[0]);     /* (always listening: the knob brings back what was) */
+        if ((t += 1.0f) >= len) t -= len;
+        if (a < 0.0005f) return;
+        if ((tick++ & 31) == 0) {
+            wave += 32.0f * TAU * 0.13f / sr; if (wave > TAU) wave -= TAU;
+            const float hz = 5200.0f * std::pow(1150.0f / 5200.0f, a) * (1.0f + 0.3f * a * std::sin(wave));
+            for (auto &x : lp) { x[0].set(hz, 0.54f, sr); x[1].set(hz, 1.31f, sr); }
+        }
+        const float w0 = std::sin(PI * t / len), t2 = t < len / 2 ? t + len / 2 : t - len / 2, w1 = std::sin(PI * t2 / len), at = 0.02f * sr;
+        for (int e = 0; e < 2; e++) {
+            const float deep = d[e].read(at + 1.5f * t) * w0 + d[e].read(at + 1.5f * t2) * w1, same = d[e ^ 1].read(at + 2.0f * t) * w0 + d[e ^ 1].read(at + 2.0f * t2) * w1;
+            back[e] = lp[e][1].low(lp[e][0].low(0.75f * deep + 0.6f * same));
+        }
+        const float dry = std::cos(a * 1.3f), in = std::sin(a * PI / 2);
+        l = l * dry + back[0] * in; r = r * dry + back[1] * in;
+    }
+};
+/* REVERB: from a room to a cathedral at night; far up an octave above shimmers in it (once, not in a loop: it can't build up) */
+struct Cathedral {
+    Carpet hall; Delay d; float sr = 48000, t = 0, len = 4000;
+    void prepare(float rate) { sr = rate; hall.size = 1.75f; hall.middle = 0.75f; hall.tone = 3000; hall.prepare(rate); len = 0.085f * sr; d.init((int)(0.1f * sr)); clear(); }
+    void clear() { hall.clear(); d.clear(); }
+    void run(float &l, float &r, float a)
+    {
+        const float m = 0.5f * (l + r); d.push(m);
+        if ((t += 1.0f) >= len) t -= len;
+        const float t2 = t < len / 2 ? t + len / 2 : t - len / 2;
+        const float up = (d.read(len - t + 2) * std::sin(PI * t / len) + d.read(len - t2 + 2) * std::sin(PI * t2 / len)) * 0.4f * smooth01((a - 0.35f) / 0.65f);
+        float x, y; const float feed = std::min(1.0f, a * 8.0f);
+        hall.run((l + up) * feed, (r + up) * feed, 0.72f + 0.235f * std::sqrt(a), x, y);
+        const float wet = 0.82f * std::sqrt(a) * (1.0f - 0.42f * a), dry = 1.0f - 0.6f * a;
+        l = l * dry + x * wet; r = r * dry + y * wet;
+    }
+};
+
 /* ------------------------------------------------------------------------------ the instrument --- */
 struct Engine {
     float sr = 48000;
     Library *lib = nullptr;
     const TapeSet *set = nullptr; int loaded = -1;
     Voice v[SLOTS];
-    Carpet carpet; Ensemble ens;
-    Svf topL[2], topR[2], lpL, hpL, lpR, hpR;
+    Carpet carpet; Ensemble ens; Chorus chorus; Drown drown; Cathedral reverb;
+    Svf topL[2], topR[2], hpL, hpR;
     Controls c, now;            /* where the panel stands / where the sound is: it glides there (no zipper) */
     float wowA = 0, wowB = 1.3f, tremA = 0, breathA = 0, breathB = 2, stop = 1, glueEnv = 0, hand = 0, tail = 0, out = 0;
     float room = 0.5f, drive = 1, top = 5000, gain = 1, wow = 0, wowHz = 0.5f, trem = 0, tremHz = 5, wide = 0, thick = 40, high = 5000;
@@ -237,12 +337,12 @@ struct Engine {
     {
         sr = rate; lib = &l; load(true);
         for (auto &x : v) x.prepare(rate);
-        carpet.prepare(rate); ens.prepare(rate); reset();
+        carpet.prepare(rate); ens.prepare(rate); chorus.prepare(rate); drown.prepare(rate); reverb.prepare(rate); reset();
     }
     void reset()
     {
         for (auto &x : v) x.active = false;
-        carpet.clear(); ens.clear(); for (auto *f : { &topL[0], &topL[1], &topR[0], &topR[1], &lpL, &lpR, &hpL, &hpR }) *f = Svf();
+        carpet.clear(); ens.clear(); chorus.clear(); drown.clear(); reverb.clear(); for (auto *f : { &topL[0], &topL[1], &topR[0], &topR[1], &hpL, &hpR }) *f = Svf();
         glueEnv = hand = 0; tail = 0; fresh = true; stop = 1; active = false;
     }
     /* the chosen preset's tapes; until they are made (a moment) the ones before play on */
@@ -273,7 +373,7 @@ struct Engine {
         if (!slot) for (auto &x : v) if (x.stolen && (!slot || x.fade < slot->fade)) slot = &x;
         if (!slot) return;
         if (slowed) stop = 1;
-        slot->start(note, P, *set, ++clock, c.context);
+        slot->start(note, P, *set, ++clock, c.wobble);
         active = true;
     }
     void noteOff(int note) { for (auto &x : v) if (x.active && x.held && x.note == note) x.release(); }
@@ -298,10 +398,10 @@ struct Engine {
         const Preset &P = PRESETS[loaded];
         const float g = fresh ? 1.0f : coef(0.02f, rate), g2 = fresh ? 1.0f : coef(0.15f, rate);
         auto glide = [](float &a, float b, float by) { a += (b - a) * by; };
-        glide(now.darkness, c.darkness, g); glide(now.context, c.context, g); glide(now.clouding, c.clouding, g); glide(now.stress, c.stress, g);
-        glide(now.weight, c.weight, g); glide(now.focus, c.focus, g); glide(now.bend, c.bend, g);
-        const float loom0 = fresh ? c.looming : now.looming; glide(now.looming, c.looming, g);
-        now.waiting = c.waiting; now.linger = c.linger;
+        const float dst0 = fresh ? c.dst : now.dst, chorus0 = fresh ? c.chorus : now.chorus, drown0 = fresh ? c.drown : now.drown, reverb0 = fresh ? c.reverb : now.reverb, loom0 = fresh ? c.closer : now.closer;
+        glide(now.sink, c.sink, g); glide(now.wobble, c.wobble, g); glide(now.bend, c.bend, g); glide(now.closer, c.closer, g);
+        glide(now.reverb, c.reverb, g); glide(now.chorus, c.chorus, g); glide(now.dst, c.dst, g); glide(now.drown, c.drown, g);
+        now.arrive = c.arrive; now.stay = c.stay;
         glide(room, P.room, g2); glide(drive, dbToGain(P.drive), g2); glide(top, P.top, g2); glide(gain, dbToGain(P.gain), g2);
         glide(wow, P.wow, g2); glide(wowHz, P.wowHz, g2); glide(trem, P.trem, g2); glide(tremHz, P.tremHz, g2); glide(wide, P.tape.kind == STRUCK ? 0.30f : 0.10f, g2);
         glide(thick, P.tape.kind == STRUCK ? 16.0f : 30.0f, g2);         /* (struck ones keep their punch) */
@@ -309,12 +409,13 @@ struct Engine {
         auto turn = [dt](float &a, float hz) { a += TAU * hz * dt; if (a > TAU) a -= TAU; };
         turn(wowA, wowHz); turn(wowB, wowHz * 0.37f); turn(tremA, tremHz); turn(breathA, 0.11f); turn(breathB, 0.067f);
         /* the tape stops: the bend's far end - or, on a tape that is running out, when the last key is let go */
-        const bool ending = P.stops && holding() == 0 && c.linger < LINGER_LOOP, ends = c.bend < -0.92f || ending;
+        const bool ending = P.stops && holding() == 0 && c.stay < STAY_LOOP, ends = c.bend < -0.92f || ending;
         stop += ((ends ? 0.03f : 1.0f) - stop) * coef(ends ? 0.55f : 0.10f, rate);
         Transport tr;
-        const float waver = (0.65f * std::sin(wowA) + 0.35f * std::sin(wowB)) * (wow + 55.0f * now.context * now.context);
-        const float down = -3600.0f * now.darkness + 200.0f * std::max(-0.92f, now.bend) + 1200.0f * std::log2(stop);
+        const float waver = (0.65f * std::sin(wowA) + 0.35f * std::sin(wowB)) * (wow + 75.0f * now.wobble * std::sqrt(now.wobble));
+        const float down = -3600.0f * now.sink + 200.0f * std::max(-0.92f, now.bend) + 1200.0f * std::log2(stop);
         tr.ratio = std::pow(2.0f, (waver + down) / 1200.0f);
+        tr.dst0 = dst0; tr.dst1 = now.dst;
         tr.speed = std::pow(2.0f, down / 1200.0f);
         tr.breath = 0.6f * std::sin(breathA) + 0.4f * std::sin(breathB);
         tr.trem = dbToGain(-trem * (0.5f + 0.5f * std::sin(tremA + 0.7f * std::sin(tremA * 0.5f))));
@@ -324,12 +425,11 @@ struct Engine {
 
         /* (the strips are worn already; this takes what driving them adds - never below a key that sounds) */
         float key = 0; for (auto &x : v) if (x.active && !x.stolen) key = std::max(key, 1.7f * keyHz((float)x.note));
-        high += (std::max(1.25f * top, key) - high) * g;
+        high += (std::max({ 1.25f * top, key, 3000.0f * std::min(1.0f, 3.0f * now.dst) }) * (1.0f - 0.72f * std::sqrt(now.dst) * smooth01(top / 3000.0f - 1.0f)) - high) * g;      /* (DST's edge is heard, its fizz is not) */
         const float edge = std::min(high * std::max(0.3f, std::sqrt(tr.speed)), 9000.0f);
         topL[0].set(edge, 0.54f, sr); topR[0].set(edge, 0.54f, sr); topL[1].set(edge, 1.31f, sr); topR[1].set(edge, 1.31f, sr);
-        const float lh = 18000.0f * std::pow(120.0f / 18000.0f, now.clouding), lq = 0.6f + 6.0f * now.stress * now.stress;
-        const float hh = 18.0f * std::pow(2500.0f / 18.0f, now.weight), hq = 0.6f + 6.0f * now.focus * now.focus;
-        lpL.set(lh, lq, sr); lpR.set(lh, lq, sr); hpL.set(hh, hq, sr); hpR.set(hh, hq, sr);
+        hpL.set(20, 0.7f, sr); hpR.set(20, 0.7f, sr);
+        float most = 0;
         const float decay = 0.78f + 0.17f * room, wet = 0.42f * room, up = coef(0.02f, sr), press = coef(0.001f, sr), lift = coef(0.2f, sr), dn = coef(0.5f, sr), still2 = std::sqrt(stop);
         for (int i = 0; i < k; i++) {
             /* the machine: its top worn off */
@@ -339,11 +439,15 @@ struct Engine {
             const float gl = gain * still2 / std::sqrt(std::sqrt(1.0f + glueEnv * thick));
             l *= gl; r *= gl;
             ens.run(l, r, wide);
+            const float in = (float)(i + 1) / (float)k;
+            chorus.run(l, r, chorus0 + (now.chorus - chorus0) * in);
+            drown.run(l, r, drown0 + (now.drown - drown0) * in);
             float cl, cr; carpet.run(l, r, decay, cl, cr);
             l += cl * wet; r += cr * wet;
-            float x, y;
-            lpL.run(l, x, y); hpL.run(x, y, l); lpR.run(r, x, y); hpR.run(x, y, r);
-            const float loom = loom0 + (now.looming - loom0) * (float)(i + 1) / (float)k;
+            reverb.run(l, r, reverb0 + (now.reverb - reverb0) * in);
+            float x;
+            hpL.run(l, x, l); hpR.run(r, x, r); most = std::max(most, std::max(std::abs(l), std::abs(r)));
+            const float loom = loom0 + (now.closer - loom0) * in;
             l *= loom * loom; r *= loom * loom;
             if (!std::isfinite(l) || !std::isfinite(r)) { reset(); l = r = 0; }
             /* a big chord's strike leans on a soft hand (in within 2 ms, out in 0.2 s) before it reaches the guard */
@@ -352,7 +456,7 @@ struct Engine {
             outL[i] = round(l * hold); outR[i] = round(r * hold);
         }
         bool still = false; for (auto &x : v) still |= x.active;
-        tail = still ? 8.0f : tail - dt;
+        tail = still || most > 3e-5f ? 4.0f : tail - dt;       /* (the halls ring out; then nothing is computed) */
     }
     /* the guard: untouched up to -5 dBFS, then rounded off, never over -3 (a curve, no gain that jumps: no crackle) */
     static float round(float x) { float a = std::abs(x); return a <= 0.55f ? x : std::copysign(0.55f + 0.155f * std::tanh((a - 0.55f) / 0.155f), x); }

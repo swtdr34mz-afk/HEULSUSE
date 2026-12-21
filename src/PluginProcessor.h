@@ -8,9 +8,9 @@
 
 /* the parameters (their IDs never change after a release) */
 namespace hs {
-enum Param { DARKNESS, CONTEXT, WAITING, LINGER, CLOUDING, STRESS, WEIGHT, FOCUS, LOOMING, ALTITUDE, PRESET, NPARAM };
-inline const char *const ID[NPARAM] = { "darkness", "context", "waiting", "linger", "clouding", "stress", "weight", "focus", "looming", "altitude", "preset" };
-inline const char *const NAME[NPARAM] = { "darkness", "context", "waiting", "linger", "clouding", "stress", "weight", "focus", "looming", "altitude", "paradigm" };
+enum Param { SINK, WOBBLE, ARRIVE, STAY, REVERB, CHORUS, DST, DROWN, CLOSER, OCTAVE, PRESET, NPARAM };
+inline const char *const ID[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "preset" };
+inline const char *const NAME[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "mood" };
 }
 
 class HeulsuseProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
@@ -33,7 +33,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 3.0; }
+    double getTailLengthSeconds() const override { return 20.0; }
 
     int getNumPrograms() override { return heul::NPRESETS; }
     int getCurrentProgram() override { return (int)apvts.getRawParameterValue("preset")->load(); }
@@ -49,8 +49,8 @@ public:
     void setValue(int p, float v);
 
     /* what the panel shows */
-    std::atomic<bool> paradigm { false };     /* armed: the next key chooses a preset */
-    std::atomic<float> omen { 0.0f };          /* the lamp: how much is sounding (a flash when a note gives way) */
+    std::atomic<bool> mood { false };     /* armed: the next key chooses a preset */
+    std::atomic<float> pulse { 0.0f };          /* the lamp: how much is sounding (a flash when a note gives way) */
     std::atomic<int> held { 0 };
     std::atomic<int> notes { 0 }, lastNote { 60 };     /* every note counts one up: a drop on the window */
     double uiScale = 0.0;                      /* the window's size in this project (0: not set yet) */

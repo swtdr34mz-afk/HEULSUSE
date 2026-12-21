@@ -24,9 +24,16 @@ Regler: gedrehtes Aluminium (kreisförmiger Schliff, polierte Fase, feine Rände
 schwarzen Kappen mit weichen Rillen wirkten „geschmolzen“ und sind raus. Metall braucht eigene Lichter (light linking).
 `hs_render out.png [scale] [preset] [sekunden]` rendert und prüft das Panel (Überlappung, Fenstergröße, Kosten, Tropfen).
 
+**Eigene Namen, vier neue Regler (21.12.2026, spät):** nichts heißt mehr wie beim Original (die Tabelle unten beschreibt das
+Original). sink = darkness, wobble = context, arrive = waiting, stay = linger, closer = looming, octave = altitude,
+mood = paradigm, pulse = omen. Die vier Filterregler sind raus, dafür reverb (Kathedrale, oben Oktav-Schimmer), chorus
+(6 Stimmen, Bass bleibt stehen), dst (je Taste eigene Verzerrung mit Unteroktave, Höhen gedämpft: nie schrill), drown (rückwärts + eine
+Oktave tiefer, nur Oktaven = immer harmonisch). `hs_engine_test` misst jeden Regler über den ganzen Weg in jedem Preset.
+Neue Wörter aufs Panel: `ONLY_PANEL=1 python3 scene.py A_parts parts/ 100 56`, dann pack.py (Regler-Bilder bleiben).
+
 **Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
 Homepage-Karte, Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Labels `test` + `hold` entfernen.
-PARADIGM: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
+MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 
