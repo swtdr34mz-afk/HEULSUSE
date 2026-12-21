@@ -31,8 +31,8 @@ mood = paradigm, pulse = omen. Die vier Filterregler sind raus, dafür reverb (K
 Oktave tiefer, nur Oktaven = immer harmonisch). `hs_engine_test` misst jeden Regler über den ganzen Weg in jedem Preset.
 Neue Wörter aufs Panel: `ONLY_PANEL=1 python3 scene.py A_parts parts/ 100 56`, dann pack.py (Regler-Bilder bleiben).
 
-**Offen / nächster Schritt:** Höreindruck abwarten → Presets nachschärfen; danach Manual (Homepage tools/manuals),
-Homepage-Karte, Preset-Konzept klären (reines Preset-Instrument), Mac/Linux, Labels `test` + `hold` entfernen.
+**Stand:** Release 1.0 freigegeben (22.12.2026) mit den 19 Presets. **Offen:** Rückmeldungen von Usern, Presets nachschärfen
+(schwächste Treffer siehe oben).
 MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
