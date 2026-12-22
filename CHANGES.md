@@ -1,6 +1,9 @@
 # Changes
 
 ## Unreleased
+- [minor] New: GAIN, a knob beside the window. It drives the sound hotter: warmer, thicker, dirtier, about as loud. Every key on its own, so low chords stay clean.
+- New: VOL, the output volume. In the middle everything is as it was, further up it gets louder without breaking up. CLOSER stays what it is, the swell under your hand.
+- The window is a little narrower to make room, and the eight knobs stand further apart.
 
 ## 2.1
 - Fix: MOOD did nothing in every second octave. Now a click goes to the next instrument; hold it and play a key to pick one directly, C to B are the 12 instruments, in any octave.

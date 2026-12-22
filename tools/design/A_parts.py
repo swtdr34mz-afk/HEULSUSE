@@ -29,16 +29,18 @@ def knob3(x,y,R,h,ridges):
     e=lathe(x,y,.12,[(R*.895,h-.012),(R*.845,h+.022),(R*.835,h+.024),(R*.825,h+.012)],edge,192); e.modifiers.clear(); m=e.data; b2=bmesh.new(); b2.from_mesh(m); bmesh.ops.delete(b2,geom=[q for q in b2.faces if len(q.verts)>4],context='FACES_ONLY'); b2.to_mesh(m); b2.free()
     f=lathe(x,y,.12,[(R*.825,h+.012),(R*.81,h+.014),(R*.5,h+.008),(R*.2,h+.003),(R*.02,h+.001)],face,192); f.modifiers.clear()
     metals.extend((s,e,f)); return s
-wx,wy,ww,wh=0,1.42,13.2,3.9
+wx,wy,ww,wh=-.8,1.42,11.6,3.9       # (it ends where the last knob ends; gain and vol stand beside it, over octave)
 slab(rrect(0,0,W-.05,H-.05,.28),[rrect(wx,wy,ww,wh,.42)],-.3,.12,lac,.05)
 slab(rrect(wx,wy,ww+.02,wh+.02,.42),[rrect(wx,wy,ww-.24,wh-.24,.32)],-.28,.05,rub,.05)     # the rubber seal
-pic(D+'rain.png',wx,wy,-.2,ww,wh,.72); pane(wx,wy,-.1,ww,wh,glass('g',rough=.05))
+pic(D+'rain.png',0,wy,-.2,13.2,wh,.72); pane(wx,wy,-.1,ww,wh,glass('g',rough=.05))
 caps=[]
 names=['sink','wobble','arrive','stay','reverb','chorus','dst','drown']
 for i,nm in enumerate(names):
-    x=-4.35+i*1.24+(.16 if i>3 else 0); y=-2.05; a=ang(VAL[nm])+random.uniform(-.02,.02)
+    x=-4.90+i*1.33+(.08 if i>3 else 0); y=-2.05; a=ang(VAL[nm])+random.uniform(-.02,.02)
     caps.append(knob3(x,y,.475,.50,60))
     text(nm,x,y-.80,.125,.235,'jost',ink)
+for nm,y in (('gain',2.52),('vol',.72)):
+    caps.append(knob3(6.15,y,.475,.50,60)); text(nm,6.15,y-.80,.125,.235,'jost',ink)
 # closer: the pull towards you
 x=-6.05; box(x,-2.05,.05,.1,2.0,.075,dk,.02)
 for k in range(9): box(x-.36,-1.17-k*.22,.12,.14 if k%4 else .22,.012,.004,ink,.001)
@@ -75,15 +77,20 @@ def RENDER():
     r=sc.render; r.resolution_x=3000; r.resolution_y=1640; r.resolution_percentage=100; O=out
     # the knobs: 8 steps from one groove to the next, each with its own dirt
     for o in fcap: o.hide_render=True
-    if __import__('os').environ.get('PREVIEW'): region(4.5,-3.8,7.5,-1.0); sc.cycles.samples=48; go(O+'deep_off.png'); lever.rotation_euler[0]=-math.radians(27); go(O+'deep_on.png'); return
-    region(-4.95,-2.65,5.05,-1.45); sc.cycles.samples=80
+    if __import__('os').environ.get('PREVIEW'): r.resolution_percentage=40; region(-7.5,-4.1,7.5,4.1); sc.cycles.samples=24; go(O+'look.png'); return
+    region(-5.50,-2.65,5.05,-1.45); sc.cycles.samples=80
     import os
-    for k in ([] if os.environ.get('ONLY_PANEL') else range(8)):       # (new words on the panel: ONLY_PANEL=1)
+    for k in ([] if os.environ.get('ONLY_PANEL') or os.environ.get('NO_ROW') else range(8)):       # (new words on the panel: ONLY_PANEL=1)
         for o in caps: o.rotation_euler[2]=-math.radians(360/60*k/8)
         go(O+f'knobs{k}.png')
+    region(5.55,.12,6.75,3.12)
+    for k in ([] if os.environ.get('ONLY_PANEL') else range(8)):
+        for o in caps: o.rotation_euler[2]=-math.radians(360/60*k/8)
+        go(O+f'side{k}.png')
     for o in caps: o.rotation_euler[2]=0       # (their shadows belong to the panel's picture; the sprites cover the caps)
     # the panel, nothing on it that moves
-    region(-7.5,-4.1,7.5,-.6); sc.cycles.samples=64; go(O+'lower.png')
+    region(-7.5,-4.1,7.5,4.1); sc.cycles.samples=64; go(O+'panel.png')
+    if os.environ.get('NO_ROW')=='panel': return
     lever.rotation_euler[0]=-math.radians(27); region(6.05,-3.25,7.05,-2.40); sc.cycles.samples=128; go(O+'deep.png'); lever.rotation_euler[0]=math.radians(27)
     # the fader's cap with its own shadow, on nothing
     for o in fcap: o.hide_render=False

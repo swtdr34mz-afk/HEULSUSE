@@ -82,17 +82,17 @@ int main(int argc, char **argv)
         for (int i = 0; i < hs::NPARAM; i++) {
             proc.midiLearn.learn(proc.param(i)->getParameterIndex());
             if (!panel.learning(i)) fail(juce::String("does not show that it waits: ") + hs::NAME[i]);
-            send(20 + i, 10);
+            send(40 + i, 10);
         }
         for (int v : { 127, 0, 127 }) {
-            for (int i = 0; i < hs::NPARAM; i++) send(20 + i, v);
+            for (int i = 0; i < hs::NPARAM; i++) send(40 + i, v);
             spin(120);
             for (int i = 0; i < hs::NPARAM; i++) if (std::abs(proc.param(i)->getValue() - (float)v / 127.0f) > 0.01f) fail(juce::String("its controller does not move it: ") + hs::NAME[i]);
         }
         {
             juce::MemoryBlock keep; proc.getStateInformation(keep);
             HeulsuseProcessor again; again.setStateInformation(keep.getData(), (int)keep.getSize());
-            for (int i = 0; i < hs::NPARAM; i++) if (again.midiLearn.ccFor(again.param(i)->getParameterIndex()) != 20 + i) fail(juce::String("its controller was not saved: ") + hs::NAME[i]);
+            for (int i = 0; i < hs::NPARAM; i++) if (again.midiLearn.ccFor(again.param(i)->getParameterIndex()) != 40 + i) fail(juce::String("its controller was not saved: ") + hs::NAME[i]);
         }
         proc.setCurrentProgram(preset);
         /* every knob reaches the sound; OCTAVE and MOOD do what they say */
@@ -105,6 +105,11 @@ int main(int argc, char **argv)
         const auto plain = sound(-1, 0);
         for (int p = hs::SINK; p <= hs::CLOSER; p++) {
             auto o = sound(p, p == hs::CLOSER ? 0.3f : 0.8f); double d = 0, e = 0;
+            for (size_t i = 0; i < o.size(); i++) { d += (o[i] - plain[i]) * (o[i] - plain[i]); e += plain[i] * plain[i]; }
+            if (d < 0.05 * e) fail(juce::String("does nothing: ") + hs::NAME[p]);
+        }
+        for (int p : { (int)hs::GAIN, (int)hs::VOL }) {
+            auto o = sound(p, p == hs::VOL ? 0.2f : 1.0f); double d = 0, e = 0;
             for (size_t i = 0; i < o.size(); i++) { d += (o[i] - plain[i]) * (o[i] - plain[i]); e += plain[i] * plain[i]; }
             if (d < 0.05 * e) fail(juce::String("does nothing: ") + hs::NAME[p]);
         }

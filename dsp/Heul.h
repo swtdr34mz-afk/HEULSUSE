@@ -93,6 +93,8 @@ struct Controls {
     float stay = 0.3f;      /* 0..1: the fade (release), 0.3: the preset's own; 1: the note stays */
     float reverb = 0, chorus = 0, dst = 0, drown = 0;
     float closer = 0.8f;    /* 0..1: the level (1: pulled all the way towards you) */
+    float gain = 0;         /* 0..1: how hot the strips are driven, up to 24 dB */
+    float vol = 0.5f;       /* 0..1: the level that goes out (0.5: as it is, 1: up to 9 dB more) */
     float deep = 0;         /* 0 or 1: low chords stay clear (see Engine::tidy) */
     float bend = 0;         /* -1..1 */
     int preset = 0;
@@ -110,7 +112,7 @@ inline float staySeconds(float v, float own)
     return v <= STAY_OWN ? 0.03f * std::pow(own / 0.03f, v / STAY_OWN) : own * std::pow(14.0f / own, (v - STAY_OWN) / (STAY_LOOP - STAY_OWN));
 }
 
-struct Transport { float dst0 = 0, dst1 = 0, ratio = 1, speed = 1, breath = 0, trem = 1; };
+struct Transport { float gain0 = 1, gain1 = 1, dst0 = 0, dst1 = 0, ratio = 1, speed = 1, breath = 0, trem = 1; };
 
 /* ------------------------------------------------------------------------------ one note --- */
 struct Voice {
@@ -125,6 +127,7 @@ struct Voice {
     float cut = 0, cents = 0, lift = 1, lift0 = 1, under = 1;      /* DEEP: from where on it is heard, its pure pitch, what makes up for it, DST's octave below */
     Svf thinL[2], thinR[2]; bool thinned = false;
     float high = 0, high0 = 0; const Tape *above = nullptr; double pos2 = 0, base2 = 1;    /* DEEP: the same player an octave up, how much of him */
+    float warm[2][6] = {};      /* GAIN's memory */
     float env = 0, dx[2] = {}, ds[2] = { 1, 1 };        /* DST's memory */
 
     void prepare(float r) { sr = r; active = false; }
@@ -136,12 +139,13 @@ struct Voice {
         force = dbToGain(16.0f * (std::pow(clampf(vel, 0.02f, 1.0f), 0.8f) - 0.826f)); bright = std::max(2.5f * keyHz((float)nt), 700.0f * std::pow(2.0f, 5.2f * vel));
         above = &set.tape[std::clamp((nt + 12 - FIRST_KEY + KEY_STEP / 2) / KEY_STEP, 0, NTAPES - 1)]; base2 = keyHz((float)nt + 12) / above->hz * TAPE_SR / sr; pos2 = 0; high = high0 = 0;
         thinned = false; cut = cents = 0; lift = lift0 = under = 1; for (int i = 0; i < 2; i++) thinL[i] = thinR[i] = Svf();
-        pos = 0; t = 0; amp = 0; fade = 1; spin = -700.0f * wobble * wobble; lpL = lpR = lpL2 = lpR2 = 0; env = dx[0] = dx[1] = 0; ds[0] = ds[1] = 1;
+        pos = 0; t = 0; amp = 0; fade = 1; spin = -700.0f * wobble * wobble; lpL = lpR = lpL2 = lpR2 = 0; env = dx[0] = dx[1] = 0; for (auto &w : warm) for (float &x : w) x = 0; ds[0] = ds[1] = 1;
     }
     void release() { held = false; }
     void steal() { held = false; stolen = true; }
 
     static float soft(float x) { x = clampf(x * 2.2f, -3.0f, 3.0f); return x * (27.0f + x * x) / (27.0f + 9.0f * x * x) / 2.2f; }
+    static float heat(float g) { return std::pow(g, -0.62f); }
     /* DST: up to 44 dB into a rounded clip, a little lopsided (warm). Each key has its own, so a chord stays a chord and
        grows thick instead of grinding, with an octave below; antialiased (the clip's integral), and as loud as before, whatever the gain */
     static float dirtGain(float a) { return dbToGain(14.0f + 30.0f * a); }
@@ -178,6 +182,9 @@ struct Voice {
         const float to = (stolen ? smooth01(fade) : fade) * smooth01(t / std::max(0.0015f, att)) * force * dbToGain(P.breath * 0.5f * tr.breath) * tr.trem;
         const float step = (to - amp) / (float)k;
         const float d = drive * tape->gain, up = 1.0f / drive;
+        /* GAIN: once more through a soft curve, each key its own; only what this adds down low is let in (hardly anything from 1 kHz on): thick and warm, no edge */
+        const bool hot = tr.gain0 > 1.001f || tr.gain1 > 1.001f; float gn = tr.gain0, mk1 = heat(tr.gain0);
+        const float dgn = (tr.gain1 - tr.gain0) / (float)k, dmk = (heat(tr.gain1) - mk1) / (float)k, dull = coef(1.0f / (TAU * 1500.0f), sr);
         spin *= std::exp(-dt / (0.08f + 1.2f * cc.wobble));
         const double inc = (double)base * (double)tr.ratio * std::pow(2.0, (double)(spin + cents) / 1200.0);
         /* a soft touch is a dark one; and a long ARRIVE opens as it swells */
@@ -195,6 +202,11 @@ struct Voice {
             float l, r; head(tape, pos, d, up, l, r);
             if (raised) { float a, b; high0 += hs; head(above, pos2, d2, up, a, b); const float lo = 1.0f - 0.86f * high0, hi = high0 * (1.6f - 0.6f * high0); l = l * lo + a * hi; r = r * lo + b * hi; }
             pos2 += inc2; if (holds && pos2 >= above->frames) pos2 -= LOOP;
+            if (hot) {
+                gn += dgn; mk1 += dmk; const float x[2] = { l, r };
+                for (int e = 0; e < 2; e++) { warm[e][0] += (soft(x[e] * drive * gn) * mk1 * up - x[e] - warm[e][0]) * dull; for (int q = 1; q < 6; q++) warm[e][q] += (warm[e][q - 1] - warm[e][q]) * dull; }
+                l += warm[0][5]; r += warm[1][5];
+            }
             if (dirty) {
                 /* an octave below the key, as strong as the key itself is just now, goes into the clip with it: it growls */
                 env += (std::abs(l) + std::abs(r) - env) * follow;
@@ -448,14 +460,19 @@ struct Engine {
             x.lift += (up - x.lift) * g; if (x.t <= 0) x.lift0 = x.lift;
         }
     }
+    /* CLOSER is the hand on the fader, VOL what goes out: in the middle as it is, up to 9 dB more for a single note, 2 to 6 for a big chord. Half of that goes in before the
+       soft hand (single notes come forward), half after it (chords do too), the guard behind; turned down it all comes after them */
+    static float loomOf(const Controls &x) { return x.closer * x.closer * 2.0f * std::max(0.5f, x.vol); }
+    static float pushOf(const Controls &x) { return 2.0f * std::max(0.5f, x.vol); }
+    static float outOf(const Controls &x) { const float v = 2.0f * std::min(0.5f, x.vol); return v * v; }
     void chunk(float *outL, float *outR, int k)
     {
         const float rate = sr / (float)k, dt = 1.0f / rate;
         const Preset &P = PRESETS[loaded];
         const float g = fresh ? 1.0f : coef(0.02f, rate), g2 = fresh ? 1.0f : coef(0.15f, rate);
         auto glide = [](float &a, float b, float by) { a += (b - a) * by; };
-        const float dst0 = fresh ? c.dst : now.dst, chorus0 = fresh ? c.chorus : now.chorus, drown0 = fresh ? c.drown : now.drown, reverb0 = fresh ? c.reverb : now.reverb, loom0 = fresh ? c.closer : now.closer;
-        glide(now.sink, c.sink, g); glide(now.wobble, c.wobble, g); glide(now.bend, c.bend, g); glide(now.closer, c.closer, g); glide(now.deep, c.deep, g2);
+        const float dst0 = fresh ? c.dst : now.dst, chorus0 = fresh ? c.chorus : now.chorus, drown0 = fresh ? c.drown : now.drown, reverb0 = fresh ? c.reverb : now.reverb, loom0 = loomOf(fresh ? c : now), gain0 = fresh ? c.gain : now.gain, out0 = outOf(fresh ? c : now), push0 = pushOf(fresh ? c : now);
+        glide(now.sink, c.sink, g); glide(now.wobble, c.wobble, g); glide(now.bend, c.bend, g); glide(now.closer, c.closer, g); glide(now.gain, c.gain, g); glide(now.vol, c.vol, g); glide(now.deep, c.deep, g2);
         glide(now.reverb, c.reverb, g); glide(now.chorus, c.chorus, g); glide(now.dst, c.dst, g); glide(now.drown, c.drown, g);
         now.arrive = c.arrive; now.stay = c.stay;
         glide(room, P.room, g2); glide(drive, dbToGain(P.drive), g2); glide(top, P.top, g2); glide(gain, dbToGain(P.gain), g2);
@@ -471,7 +488,7 @@ struct Engine {
         const float waver = (0.65f * std::sin(wowA) + 0.35f * std::sin(wowB)) * (wow + 75.0f * now.wobble * std::sqrt(now.wobble));
         const float down = -3600.0f * now.sink + 200.0f * std::max(-0.92f, now.bend) + 1200.0f * std::log2(stop);
         tr.ratio = std::pow(2.0f, (waver + down) / 1200.0f);
-        tr.dst0 = dst0; tr.dst1 = now.dst;
+        tr.dst0 = dst0; tr.dst1 = now.dst; tr.gain0 = dbToGain(24.0f * gain0); tr.gain1 = dbToGain(24.0f * now.gain);
         tr.speed = std::pow(2.0f, down / 1200.0f);
         tr.breath = 0.6f * std::sin(breathA) + 0.4f * std::sin(breathB);
         tr.trem = dbToGain(-trem * (0.5f + 0.5f * std::sin(tremA + 0.7f * std::sin(tremA * 0.5f))));
@@ -486,7 +503,7 @@ struct Engine {
         const float edge = std::min(high * std::max(0.3f, std::sqrt(tr.speed)), 9000.0f);
         topL[0].set(edge, 0.54f, sr); topR[0].set(edge, 0.54f, sr); topL[1].set(edge, 1.31f, sr); topR[1].set(edge, 1.31f, sr);
         hpL.set(20, 0.7f, sr); hpR.set(20, 0.7f, sr);
-        float most = 0;
+        float most = 0; const float loom1 = loomOf(now), out1 = outOf(now), push1 = pushOf(now);
         const float decay = 0.78f + 0.17f * room, wet = 0.42f * room, up = coef(0.02f, sr), press = coef(0.001f, sr), calm = coef(0.03f, sr), lowC = coef(1.0f / (TAU * 130.0f), sr), lift = coef(0.2f, sr), dn = coef(0.5f, sr), still2 = std::sqrt(stop);
         for (int i = 0; i < k; i++) {
             /* the machine: its top worn off */
@@ -508,15 +525,17 @@ struct Engine {
             reverb.run(l, r, reverb0 + (now.reverb - reverb0) * in);
             float x;
             hpL.run(l, x, l); hpR.run(r, x, r); most = std::max(most, std::max(std::abs(l), std::abs(r)));
-            const float loom = loom0 + (now.closer - loom0) * in;
-            l *= loom * loom; r *= loom * loom;
+            const float loom = loom0 + (loom1 - loom0) * in;
+            l *= loom; r *= loom;
             if (!std::isfinite(l) || !std::isfinite(r)) { reset(); l = r = 0; }
             /* a big chord's strike leans on a soft hand (in within 2 ms, out in 0.2 s) before it reaches the guard */
             const float pk = std::max(std::abs(l), std::abs(r));
             if (pk >= hand) { hand = pk; handFor = (int)(0.045f * sr); } else if (handFor > 0) handFor--; else hand += (pk - hand) * lift;
             hand1 += (hand - hand1) * press; hand2 += (hand1 - hand2) * press;       /* (it waits longer than a low wave lasts, then lets go: it never follows the wave itself) */
             const float hq2 = hand2 * hand2 * 10.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
-            outL[i] = round(l * hold); outR[i] = round(r * hold);
+            const float vo = out0 + (out1 - out0) * in; const float pu = push0 + (push1 - push0) * in, at = hand2 * hold * 2.8f, a4 = at * at * at * at, p4 = pu * pu * pu * pu;
+            const float ps = hold * pu * std::sqrt(std::sqrt((1.0f + a4) / (1.0f + a4 * p4)));      /* (VOL far up leans on the hand too, not on the guard: loud, no crackle) */
+             outL[i] = vo * round(l * ps); outR[i] = vo * round(r * ps);
         }
         bool still = false; for (auto &x : v) still |= x.active;
         tail = still || most > 3e-5f ? 4.0f : tail - dt;       /* (the halls ring out; then nothing is computed) */
