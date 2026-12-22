@@ -157,7 +157,7 @@ void Button::mouseDown(const juce::MouseEvent &e)
     /* (MOOD's right click: a controller that runs through the presets) */
     if (swtd::MidiLearn::showMenu(*this, e, panel.proc.param(dir ? hs::OCTAVE : hs::PRESET))) return;
     down = true; repaint();
-    if (dir == 0) { panel.proc.mood = !panel.proc.mood.load(); return; }
+    if (dir == 0) { panel.proc.mood = true; return; }       /* held: a key chooses; let go without one: the next preset */
     /* both together (the other one held, or pressed just before): back to the middle */
     auto now = juce::Time::getMillisecondCounter();
     bool both = (dir < 0 ? panel.altUp.down : panel.altDown.down) || (panel.lastArrowDir == -dir && now - panel.lastArrow < 250);
@@ -166,7 +166,11 @@ void Button::mouseDown(const juce::MouseEvent &e)
     swtd::gestureBegin(p); p->setValueNotifyingHost(p->convertTo0to1(nv)); swtd::gestureEnd(p);
     panel.lastArrow = now; panel.lastArrowDir = dir;
 }
-void Button::mouseUp(const juce::MouseEvent &) { down = false; repaint(); }
+void Button::mouseUp(const juce::MouseEvent &e)
+{
+    if (dir == 0 && down && panel.proc.mood.exchange(false) && getLocalBounds().contains(e.getPosition())) panel.step(1);
+    down = false; repaint();
+}
 
 void Switch::paint(juce::Graphics &g)
 {
@@ -403,7 +407,7 @@ Panel::Panel(HeulsuseProcessor &p)
     seenNotes = proc.notes.load();
     startTimerHz(30);
 }
-Panel::~Panel() = default;
+Panel::~Panel() { proc.mood = false; }
 void Panel::choose(int i)
 {
     auto *p = proc.param(hs::PRESET);

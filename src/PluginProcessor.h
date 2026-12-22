@@ -49,7 +49,7 @@ public:
     void setValue(int p, float v);
 
     /* what the panel shows */
-    std::atomic<bool> mood { false };     /* armed: the next key chooses a preset */
+    std::atomic<bool> mood { false };     /* held: the next key chooses a preset */
     std::atomic<float> pulse { 0.0f };          /* the lamp: how much is sounding (a flash when a note gives way) */
     std::atomic<int> held { 0 };
     std::atomic<int> notes { 0 }, lastNote { 60 };     /* every note counts one up: a drop on the window */
