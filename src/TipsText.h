@@ -12,7 +12,7 @@ static const swtd::TipText kTips[] = {
     { "DST", "Distortion with an octave below, every key through its own: chords grow thick instead of muddy." },
     { "DROWN", "What you just played comes back backwards and an octave down, until it swallows the note." },
     { "CLOSER", "The swell, by hand. Pull it towards you: louder." },
-    { "GAIN", "Drives the sound hotter: warmer, thicker, dirtier, about as loud. Every key on its own, so low chords stay clean." },
+    { "GAIN", "Tape saturation: warmer and fuller down low the further you turn it, a light drive at the very end." },
     { "VOL", "The volume that goes out. In the middle: as it is. All the way up: as loud as it gets without breaking." },
     { "OCTAVE", "Octave down / up. Both at once: back to the middle." },
     { "MOOD", "The next instrument. Or hold it and play a key: C to B are the 12 instruments, in any octave. Right-click: MIDI Learn." },
