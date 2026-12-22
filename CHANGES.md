@@ -5,7 +5,7 @@
 - 12 instruments instead of 19, each with a mechanism of its own: a harmonium, a pipe organ, eight cellos, a singing saw, a choir, an orchestra on a dying tape, a felt piano, a piano somebody bows on, frozen bells, a nylon guitar, a bowed bass and a bent music box.
 - DEEP, a switch for playing low: chords around C2 stay clear. The lowest note keeps the bass, crowded low notes open up an octave above it, and the chord is tuned pure over its bass, so it stands still instead of grinding. High chords are left alone.
 - Velocity: a soft touch is quiet and dark, a hard one loud and open.
-- Projects made with 1.0 open with the nearest new instrument.
+- Projects made with 1.0 still open: each of the 19 old presets goes to the nearest of the new instruments, so they sound different. Freeze or bounce a track first if you want to keep the old sound.
 
 ## 1.0
 - First version: a melancholic tape keyboard in the spirit of the FRAKnoise Melancholytron, everything computed (no samples).
