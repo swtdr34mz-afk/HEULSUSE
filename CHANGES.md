@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- GAIN is a tape saturation now, and you can hear it: warmer and fuller down low all the way up, with a light, soft drive at the very end. Not a distortion, that is what DST is for.
+- Fix: THE TAPE RUNS OUT clicked when the next chord came while the tape was stopping. The old chord now fades on its own slow tape.
 
 ## 2.2
 - New: GAIN, a knob beside the window. It drives the sound hotter: warmer, thicker, dirtier, about as loud. Every key on its own, so low chords stay clean.

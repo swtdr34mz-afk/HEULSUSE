@@ -39,10 +39,11 @@ DEEP (Schalter, ab Werk an, `Engine::tidy`): tiefe Akkorde aufräumen – nur de
 Knirschen (22.12.): kam von Obertönen im Gleichtakt (Impulse), Chor/Orchester eine Oktave tiefer, Lautstärke-Regelung, die tiefen Wellen folgte,
 und Sprüngen in DEEP. Test `crackles` in hs_engine_test (über 3 kHz, 14 dB über der Umgebung) fängt das jetzt ab.
 **Offen:** Rückmeldungen.
-GAIN / VOL (rechts neben dem Fenster, seit 2.2): GAIN = zweite weiche Kurve je Taste, nur was sie unter ca. 1 kHz dazugibt (sonst knirscht
-es tief und wird schrill); VOL = Mitte wie bisher, darüber weich begrenzt, darunter hinter der Regelung. Fenster 1136 statt 1296 breit.
+GAIN / VOL (rechts neben dem Fenster, seit 2.2): GAIN (seit 2.3) = `Hot`: Bandsättigung am Ausgang hinter der weichen Regelung; Bassanhebung direkt,
+erzeugte Obertöne nur bis 1 kHz (sonst knirschen tiefe Akkorde), Pegel leicht zurück (sonst schlägt der Bass am Hörschutz an); VOL = Mitte wie bisher, darüber weich begrenzt, darunter hinter der Regelung. Fenster 1136 statt 1296 breit.
 Nur das Panel neu (Regler-Bilder bleiben): `ONLY_PANEL=1 NO_ROW=panel python3 scene.py A_parts parts3/ 100 64`. Alles:
 Blender: `NO_ROW=1 python3 scene.py A_parts parts3/ 100 64` (Panel, side0-7 = gain/vol), dann pack.py.
+The Tape Runs Out: kommt ein Akkord, während das Band stoppt, klingt der alte auf seinem langsamen Band aus (`Voice::slow`), Test im hs_engine_test.
 MOOD: Klick = nächstes Instrument; halten und eine Taste spielen = C bis H sind die 12 Instrumente, in jeder Oktave.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).

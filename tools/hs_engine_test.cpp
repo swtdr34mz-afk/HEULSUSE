@@ -211,7 +211,7 @@ int main(int argc, char **argv)
         }
     }
     knobs(lib);
-    for (int pr = 0; pr < NPRESETS; pr++) {     /* GAIN: thicker, about as loud, never shrill; VOL: the level, never over the guard; both without a click when moved */
+    for (int pr = 0; pr < NPRESETS; pr++) {     /* GAIN: plainly heard (warmer down low, another colour, not only louder), never shrill; VOL: the level, never over the guard; both without a click when moved */
         auto play = [&](float gain, float vol, bool move, std::vector<float> &L, std::vector<float> &R) {
             Engine e; e.c.preset = pr; e.c.gain = gain; e.c.vol = vol; e.c.deep = 1; e.prepare(SR, lib); L.clear(); R.clear(); float l[256], r[256];
             for (int n : { 36, 43, 48, 51, 55 }) e.noteOn(n);
@@ -224,8 +224,12 @@ int main(int argc, char **argv)
             play(g, 0.5f, false, L, R); double d = 0, e = 0; for (size_t i = 0; i < L.size(); i++) { d += (L[i] - L0[i]) * (L[i] - L0[i]); e += L0[i] * L0[i]; }
             const double by = db(L) - db(L0), up = share(L) - share(L0);
             if (g > 0.9f) printf("  gain %-20s %+.1f dB, highs %+.1f dB, changes %.0f %%\n", PRESETS[pr].name, by, up, 100 * std::sqrt(d / e));
-            CHECK(by > -2.5 && by < 6, "%s: GAIN %.1f changes the level by %.1f dB", PRESETS[pr].name, g, by); CHECK(share(L) < -12, "%s: GAIN %.1f is shrill (%.1f dB)", PRESETS[pr].name, g, share(L));
-            CHECK(d > 0.01 * e, "%s: GAIN %.1f does nothing", PRESETS[pr].name, g);
+            CHECK(by > -0.5 && by < 8, "%s: GAIN %.1f changes the level by %.1f dB", PRESETS[pr].name, g, by); CHECK(share(L) < -12, "%s: GAIN %.1f is shrill (%.1f dB)", PRESETS[pr].name, g, share(L));
+            {   double ab = 0, aa = 0, bb = 0, w0 = 0, w1 = 0, z0 = 0, z1 = 0; const double c = 1 - std::exp(-6.2832 * 130 / SR);
+                for (size_t i = 0; i < L.size(); i++) { ab += L[i] * L0[i]; aa += L[i] * L[i]; bb += L0[i] * L0[i]; z0 += (L0[i] - z0) * c; z1 += (L[i] - z1) * c; w0 += z0 * z0; w1 += z1 * z1; }
+                const double colour = std::sqrt(std::max(0.0, 1 - ab * ab / (aa * bb))), warm = 10 * std::log10(w1 / w0);
+                printf("  gain %.1f: %+.1f dB below 130 Hz, colour %.0f %%\n", g, warm, 100 * colour);
+                CHECK(warm > (g > 0.9f ? 1.8 : 0.6) && colour > (g > 0.9f ? 0.22 : 0.12), "%s: GAIN %.1f is hardly heard (%.1f dB, %.0f %%)", PRESETS[pr].name, g, warm, 100 * colour); }
         }
         play(1, 1, false, L, R); float most = 0; for (size_t i = 0; i < L.size(); i++) most = std::max(most, std::max(std::abs(L[i]), std::abs(R[i])));
         CHECK(most < 0.7080f, "%s: VOL gets past the guard (%.2f)", PRESETS[pr].name, most);
@@ -233,6 +237,18 @@ int main(int argc, char **argv)
         play(0, 0, false, L, R); CHECK(db(L) < -100, "VOL at zero is not silent");
         play(0, 0.35f, false, L, R); CHECK(db(L) < db(L0) - 3, "%s: VOL turns nothing down", PRESETS[pr].name);
         play(0, 0.5f, true, L, R); CHECK(hiss(L) < 0.004f, "%s: GAIN / VOL click when moved (%.0f dB)", PRESETS[pr].name, 20 * std::log10(hiss(L)));
+    }
+    for (int pr = 0; pr < NPRESETS; pr++) if (PRESETS[pr].tape.holds()) for (int gap : { 0, 30, 100, 250 }) {      /* four chords to the bar, with and without air between them: no click when the next one comes */
+        Engine e; e.c.preset = pr; e.c.deep = 1; e.prepare(SR, lib); float l[64], r[64], p1 = 0, p2 = 0; std::vector<float> d;
+        const int CH[4][5] = { { 36, 43, 51, 55, 60 }, { 32, 44, 51, 56, 60 }, { 39, 46, 51, 55, 58 }, { 34, 41, 50, 53, 58 } };
+        for (int ms = 0; ms < 6000; ms++) {
+            const int beat = ms / 500, in = ms % 500;
+            if (in == (500 - gap) % 500) for (int n : CH[(gap ? beat : beat + 3) % 4]) e.noteOff(n);
+            if (in == 0) for (int n : CH[beat % 4]) e.noteOn(n);
+            e.render(l, r, 48); float most = 0; for (int i = 0; i < 48; i++) { most = std::max(most, std::abs(l[i] - 2 * p1 + p2)); p2 = p1; p1 = l[i]; } d.push_back(most);
+        }
+        double worst = 0; for (size_t i = 60; i + 60 < d.size(); i++) { std::vector<float> m; for (int j = -30; j <= 30; j++) if (std::abs(j) > 3) m.push_back(d[(size_t)((int)i + j)]); std::nth_element(m.begin(), m.begin() + (long)(m.size() * 8 / 10), m.end()); worst = std::max(worst, (double)d[i] / (m[m.size() * 8 / 10] + 2e-4)); }
+        CHECK(worst < 4.5, "%s: a click between two chords (%d ms apart): x%.1f", PRESETS[pr].name, gap, worst);
     }
     {   /* DEEP: low chords grind less (the beating of 9 to 70 Hz in every band), big fast ones do not click, a chord at C4 is untouched */
         auto grind = [](const std::vector<float> &L) {
