@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] New: GAIN, a knob beside the window. It drives the sound hotter: warmer, thicker, dirtier, about as loud. Every key on its own, so low chords stay clean.
+
+## 2.2
+- New: GAIN, a knob beside the window. It drives the sound hotter: warmer, thicker, dirtier, about as loud. Every key on its own, so low chords stay clean.
 - New: VOL, the output volume. In the middle everything is as it was, further up it gets louder without breaking up. CLOSER stays what it is, the swell under your hand.
 - The window is a little narrower to make room, and the eight knobs stand further apart.
 
