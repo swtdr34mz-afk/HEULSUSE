@@ -36,7 +36,7 @@ pic(D+'rain.png',0,wy,-.2,13.2,wh,.72); pane(wx,wy,-.1,ww,wh,glass('g',rough=.05
 caps=[]
 names=['sink','wobble','arrive','stay','reverb','chorus','dst','drown']
 for i,nm in enumerate(names):
-    x=-4.35+i*1.24+(.16 if i>3 else 0); y=-2.05; a=ang(VAL[nm])+random.uniform(-.02,.02)
+    x=-4.90+i*1.33+(.08 if i>3 else 0); y=-2.05; a=ang(VAL[nm])+random.uniform(-.02,.02)
     caps.append(knob3(x,y,.475,.50,60))
     text(nm,x,y-.80,.125,.235,'jost',ink)
 for nm,y in (('gain',2.52),('vol',.72)):
@@ -78,7 +78,7 @@ def RENDER():
     # the knobs: 8 steps from one groove to the next, each with its own dirt
     for o in fcap: o.hide_render=True
     if __import__('os').environ.get('PREVIEW'): r.resolution_percentage=40; region(-7.5,-4.1,7.5,4.1); sc.cycles.samples=24; go(O+'look.png'); return
-    region(-4.95,-2.65,5.05,-1.45); sc.cycles.samples=80
+    region(-5.50,-2.65,5.05,-1.45); sc.cycles.samples=80
     import os
     for k in ([] if os.environ.get('ONLY_PANEL') or os.environ.get('NO_ROW') else range(8)):       # (new words on the panel: ONLY_PANEL=1)
         for o in caps: o.rotation_euler[2]=-math.radians(360/60*k/8)
@@ -90,6 +90,7 @@ def RENDER():
     for o in caps: o.rotation_euler[2]=0       # (their shadows belong to the panel's picture; the sprites cover the caps)
     # the panel, nothing on it that moves
     region(-7.5,-4.1,7.5,4.1); sc.cycles.samples=64; go(O+'panel.png')
+    if os.environ.get('NO_ROW')=='panel': return
     lever.rotation_euler[0]=-math.radians(27); region(6.05,-3.25,7.05,-2.40); sc.cycles.samples=128; go(O+'deep.png'); lever.rotation_euler[0]=math.radians(27)
     # the fader's cap with its own shadow, on nothing
     for o in fcap: o.hide_render=False

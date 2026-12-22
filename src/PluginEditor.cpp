@@ -17,7 +17,7 @@ namespace {
 constexpr float PI = 3.14159265f;
 /* where things are (panel units, as in the 3D scene) */
 constexpr int KNOBS = Panel::KNOBS;           /* eight in the row; GAIN and VOL beside the window, over OCTAVE */
-constexpr float KNOB_X[KNOBS] = { 315, 439, 563, 687, 827, 951, 1075, 1199, 1365, 1365 }, KNOB_Y[KNOBS] = { 615, 615, 615, 615, 615, 615, 615, 615, 158, 338 };
+constexpr float KNOB_X[KNOBS] = { 260, 393, 526, 659, 800, 933, 1066, 1199, 1365, 1365 }, KNOB_Y[KNOBS] = { 615, 615, 615, 615, 615, 615, 615, 615, 158, 338 };
 constexpr float SPRITE_X[KNOBS] = { 60, 184, 308, 432, 572, 696, 820, 944, 1060, 1180 };      /* in knobs.jpg */
 const int KNOB_PARAM[KNOBS] = { hs::SINK, hs::WOBBLE, hs::ARRIVE, hs::STAY, hs::REVERB, hs::CHORUS, hs::DST, hs::DROWN, hs::GAIN, hs::VOL };
 constexpr int FADER_X = 145, FADER_TOP = 535;
@@ -517,8 +517,8 @@ void HeulsuseEditor::resized()
     panel.setBounds(0, 0, Panel::W, Panel::H);
     panel.setTransform(juce::AffineTransform::scale(s));
     /* the ? and the Ko-fi button: on the wordmark's line, in the middle under the gap between the two groups of knobs */
-    help.kofiAt(780.0f / Panel::W, BASE_Y / Panel::H);
-    help.place(734.0f / Panel::W, BASE_Y / Panel::H, 28.0f / Panel::W);
+    help.kofiAt(752.5f / Panel::W, BASE_Y / Panel::H);
+    help.place(706.5f / Panel::W, BASE_Y / Panel::H, 28.0f / Panel::W);
     if (panel.scale == 0) timerCallback(); else startTimer(120);        /* (while dragging: stretched; then sharp again) */
 }
 void HeulsuseEditor::timerCallback()

@@ -41,6 +41,7 @@ und Sprüngen in DEEP. Test `crackles` in hs_engine_test (über 3 kHz, 14 dB üb
 **Offen:** Rückmeldungen.
 GAIN / VOL (rechts neben dem Fenster, seit 2.2): GAIN = zweite weiche Kurve je Taste, nur was sie unter ca. 1 kHz dazugibt (sonst knirscht
 es tief und wird schrill); VOL = Mitte wie bisher, darüber weich begrenzt, darunter hinter der Regelung. Fenster 1136 statt 1296 breit.
+Nur das Panel neu (Regler-Bilder bleiben): `ONLY_PANEL=1 NO_ROW=panel python3 scene.py A_parts parts3/ 100 64`. Alles:
 Blender: `NO_ROW=1 python3 scene.py A_parts parts3/ 100 64` (Panel, side0-7 = gain/vol), dann pack.py.
 MOOD: Klick = nächstes Instrument; halten und eine Taste spielen = C bis H sind die 12 Instrumente, in jeder Oktave.
 
