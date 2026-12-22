@@ -452,7 +452,7 @@ struct Engine {
             if (!std::isfinite(l) || !std::isfinite(r)) { reset(); l = r = 0; }
             /* a big chord's strike leans on a soft hand (in within 2 ms, out in 0.2 s) before it reaches the guard */
             const float pk = std::max(std::abs(l), std::abs(r)); hand += (pk - hand) * (pk > hand ? press : lift);
-            const float hq2 = hand * hand * 9.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
+            const float hq2 = hand * hand * 13.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
             outL[i] = round(l * hold); outR[i] = round(r * hold);
         }
         bool still = false; for (auto &x : v) still |= x.active;

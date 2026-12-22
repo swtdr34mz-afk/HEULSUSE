@@ -200,7 +200,7 @@ private:
         for (int p = 1; p <= (h.bell ? 8 : 90); p++) {
             const float ratio = h.bell ? BELL[p - 1] : (float)p * std::sqrt(1.0f + 0.00009f * h.stiff * (float)(p * p - 1)), f = f0 * ratio;
             const float r1 = d.uni(), r2 = d.uni(), r3 = d.uni(), r4 = d.uni();
-            if (f > 7600) break;
+            if (f > 5800) break;
             float a = level * (h.bell ? STRONG[p - 1] : 0.08f + std::abs(std::sin(PI * (float)p * h.place)));
             const float w = f / std::max(h.hard, 1.5f * f0); a /= 1.0f + w * w;
             const float dec = std::max(0.04f, t1 / (1.0f + h.damp * (ratio - 1.0f)));
