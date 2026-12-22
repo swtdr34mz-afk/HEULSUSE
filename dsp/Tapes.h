@@ -76,7 +76,8 @@ struct Recipe {
     bool holds() const { return a.src != NOBODY; }
 };
 
-struct Tape { std::vector<int16_t> pcm; float gain = 0, hz = 0; int start = 0, frames = 0; };      /* (left, right, left ...) */
+constexpr float LIFT_HZ[5] = { 80, 120, 175, 240, 330 };
+struct Tape { std::vector<int16_t> pcm; float lift[5] = { 1, 1, 1, 1, 1 }; float gain = 0, hz = 0; int start = 0, frames = 0; };      /* (left, right, left ...) */
 struct TapeSet { bool holds = true; Tape tape[NTAPES]; };
 
 struct Dice {
@@ -113,6 +114,15 @@ public:
         const size_t from = r.to > 0 ? 7200 : r.holds() ? n - (size_t)LOOP : 0, to = r.holds() ? n : 12000;
         double e = 1e-14; Cx z1, z2; const float c = 1.0f - std::exp(-TAU * 170.0f / TAPE_SR), b = 1.0f - std::exp(-TAU * 5200.0f / TAPE_SR);
         for (size_t i = from; i < to; i++) { z1 += (x[i] - z1) * c; z2 += (x[i] - z1 - z2) * b; e += (double)std::norm(z2); }
+        /* DEEP: how much is missing to the ear when everything below a frequency is taken away */
+        for (int q = 0; q < 5; q++) {
+            Cx w1, w2, y1, y2; double all = 1e-14, rest = 1e-14; const float h = 1.0f - std::exp(-TAU * LIFT_HZ[q] / TAPE_SR);
+            for (size_t i = from; i < std::min(to, from + 24000); i++) {
+                y1 += (x[i] - y1) * c; const Cx heard = x[i] - y1; all += (double)std::norm(heard);
+                w1 += (heard - w1) * h; const Cx p = heard - w1; w2 += (p - w2) * h; rest += (double)std::norm(p - w2);
+            }
+            out.lift[q] = std::min(2.6f, (float)std::sqrt(all / rest));
+        }
         const float even = (r.holds() ? 0.085f : 0.05f) * dbToGain(-6.0f * smooth01((std::log2(hz / 440.0f) - 0.6f) / 2.2f)) / (float)std::sqrt(e / (double)(to - from) / 2);
         float pk = 1e-9f; for (auto &v : x) pk = std::max({ pk, std::abs(v.real()), std::abs(v.imag()) });
         out.gain = pk * even / 32767.0f; out.pcm.resize(2 * n);

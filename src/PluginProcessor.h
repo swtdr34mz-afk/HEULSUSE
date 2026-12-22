@@ -8,9 +8,9 @@
 
 /* the parameters (their IDs never change after a release) */
 namespace hs {
-enum Param { SINK, WOBBLE, ARRIVE, STAY, REVERB, CHORUS, DST, DROWN, CLOSER, OCTAVE, PRESET, NPARAM };
-inline const char *const ID[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "preset" };
-inline const char *const NAME[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "mood" };
+enum Param { SINK, WOBBLE, ARRIVE, STAY, REVERB, CHORUS, DST, DROWN, CLOSER, OCTAVE, PRESET, DEEP, NPARAM };
+inline const char *const ID[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "preset", "deep" };
+inline const char *const NAME[NPARAM] = { "sink", "wobble", "arrive", "stay", "reverb", "chorus", "dst", "drown", "closer", "octave", "mood", "deep" };
 }
 
 class HeulsuseProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost

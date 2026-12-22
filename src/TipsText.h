@@ -14,6 +14,7 @@ static const swtd::TipText kTips[] = {
     { "CLOSER", "The level. Pull it towards you for a swell." },
     { "OCTAVE", "Octave down / up. Both at once: back to the middle." },
     { "MOOD", "Press, then a key: that key's preset (from C3 upwards). Right-click: MIDI Learn." },
-    { "PULSE", "Lights with what is sounding. Flickers when a thirteenth note pushes the oldest out." },
+    { "DEEP", "For chords down low: one clean bass, crowded low notes open up above it, the chord is tuned pure. From C3 up nothing changes much, from C4 up nothing at all. Right-click: MIDI Learn." },
+    { "PULSE", "The lamp. Lights with what is sounding. Flickers when a thirteenth note pushes the oldest out." },
     { "WINDOW", "The preset, written on the glass. Click the left or right half: previous / next. Right-click: the list." },
 };

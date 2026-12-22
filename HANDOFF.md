@@ -34,6 +34,8 @@ Neue Wörter aufs Panel: `ONLY_PANEL=1 python3 scene.py A_parts parts/ 100 56`, 
 **Stand 22.12.2026, Engine 2 (Version 2.0):** statt fester Obertöne simulierte Spieler (Einsatz, Anschleifen, spätes Vibrato,
 Kraft), Hände (Hammer, Zupfen, Glocken), Körper mit Resonanzen, Vokale; Stereo; Velocity. 12 Instrumente statt 19, alte Projekte
 über `presetOf10`. Neues Instrument = ein Block in `Presets.h` + eine Zeile in `Curves.inc`, danach `hs_engine_test`.
+DEEP (Schalter, ab Werk an, `Engine::tidy`): tiefe Akkorde aufräumen – nur der tiefste Ton behält Bass, gedrängte Töne unter C3
+übernimmt der Spieler eine Oktave höher, reine Stimmung über dem Basston, Bass mono; ab C4 unverändert.
 **Offen:** Rückmeldungen.
 MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 
