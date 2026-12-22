@@ -203,14 +203,37 @@ int main(int argc, char **argv)
     CHECK(least > 1.8f, "two presets sound alike");
     {   /* chords from C2 up, as they are really played (a DAW's odd block sizes too): no crackle, dry and through each effect */
         const std::vector<std::vector<int>> CH { { 36, 40, 43, 47, 52 }, { 33, 40, 43, 48, 52 }, { 38, 41, 45, 48, 53 }, { 31, 38, 43, 47, 50 }, { 48, 52, 55, 59, 62 }, { 45, 52, 57, 60, 64 } };
-        for (int pr = 0; pr < NPRESETS; pr++) for (int m = 0; m < 6; m++) {
-            Engine e; e.c.preset = pr; e.c.deep = m == 1 || m > 2 ? 1.0f : 0.0f; if (m == 3) e.c.reverb = 0.6f; if (m == 4) e.c.chorus = 0.8f; if (m == 5) e.c.drown = 0.6f; e.prepare(SR, lib);
+        for (int pr = 0; pr < NPRESETS; pr++) for (int m = 0; m < 8; m++) {
+            Engine e; e.c.preset = pr; e.c.deep = m == 1 || m > 2 ? 1.0f : 0.0f; if (m == 3) e.c.reverb = 0.6f; if (m == 4) e.c.chorus = 0.8f; if (m == 5) e.c.drown = 0.6f; if (m > 5) { e.c.gain = m == 6 ? 0.5f : 1.0f; e.c.vol = 1.0f - 0.5f * (m == 6); e.c.closer = m == 6 ? 0.8f : 1.0f; } e.prepare(SR, lib);
             std::vector<float> L, R; std::vector<int> at; uint32_t s = 7; float l[256], r[256];
             for (auto &c : CH) { at.push_back((int)L.size()); for (int n : c) e.noteOn(n); for (int i = 0; i < 96000;) { s = s * 1664525u + 1013904223u; const int k = std::min(96000 - i, m == 2 ? 1 + (int)(s >> 24) % 250 : 96); e.render(l, r, k); L.insert(L.end(), l, l + k); i += k; } for (int n : c) e.noteOff(n); }
             const int c = crackles(L, at); CHECK(c <= (m == 5 ? 4 : 1), "%s: crackles %d times in low chords (way %d)", PRESETS[pr].name, c, m);
         }
     }
     knobs(lib);
+    for (int pr = 0; pr < NPRESETS; pr++) {     /* GAIN: thicker, about as loud, never shrill; VOL: the level, never over the guard; both without a click when moved */
+        auto play = [&](float gain, float vol, bool move, std::vector<float> &L, std::vector<float> &R) {
+            Engine e; e.c.preset = pr; e.c.gain = gain; e.c.vol = vol; e.c.deep = 1; e.prepare(SR, lib); L.clear(); R.clear(); float l[256], r[256];
+            for (int n : { 36, 43, 48, 51, 55 }) e.noteOn(n);
+            for (int i = 0; i < 1500; i++) { if (move && i > 300) { e.c.gain = (i / 25) & 1 ? 1.0f : 0.0f; e.c.vol = (i / 40) & 1 ? 0.2f : 0.6f; } e.render(l, r, 96); L.insert(L.end(), l, l + 96); R.insert(R.end(), r, r + 96); }
+        };
+        auto share = [](const std::vector<float> &x) { double a = 0, b = 1e-12, z = 0; const double c = 1 - std::exp(-6.2832 * 4000 / SR); for (float v : x) { z += (v - z) * c; a += (v - z) * (v - z); b += v * v; } return 10 * std::log10(a / b + 1e-12); };
+        auto db = [](const std::vector<float> &x) { double a = 1e-12; for (float v : x) a += v * v; return 10 * std::log10(a / (double)x.size()); };
+        std::vector<float> L0, R0, L, R; play(0, 0.5f, false, L0, R0);
+        for (float g : { 0.5f, 1.0f }) {
+            play(g, 0.5f, false, L, R); double d = 0, e = 0; for (size_t i = 0; i < L.size(); i++) { d += (L[i] - L0[i]) * (L[i] - L0[i]); e += L0[i] * L0[i]; }
+            const double by = db(L) - db(L0), up = share(L) - share(L0);
+            if (g > 0.9f) printf("  gain %-20s %+.1f dB, highs %+.1f dB, changes %.0f %%\n", PRESETS[pr].name, by, up, 100 * std::sqrt(d / e));
+            CHECK(by > -2.5 && by < 6, "%s: GAIN %.1f changes the level by %.1f dB", PRESETS[pr].name, g, by); CHECK(share(L) < -12, "%s: GAIN %.1f is shrill (%.1f dB)", PRESETS[pr].name, g, share(L));
+            CHECK(d > 0.01 * e, "%s: GAIN %.1f does nothing", PRESETS[pr].name, g);
+        }
+        play(1, 1, false, L, R); float most = 0; for (size_t i = 0; i < L.size(); i++) most = std::max(most, std::max(std::abs(L[i]), std::abs(R[i])));
+        CHECK(most < 0.7080f, "%s: VOL gets past the guard (%.2f)", PRESETS[pr].name, most);
+        play(0, 1, false, L, R); printf("  vol full: %+.1f dB\n", db(L) - db(L0)); CHECK(db(L) > db(L0) + 2.5, "%s: VOL gives too little", PRESETS[pr].name);
+        play(0, 0, false, L, R); CHECK(db(L) < -100, "VOL at zero is not silent");
+        play(0, 0.35f, false, L, R); CHECK(db(L) < db(L0) - 3, "%s: VOL turns nothing down", PRESETS[pr].name);
+        play(0, 0.5f, true, L, R); CHECK(hiss(L) < 0.004f, "%s: GAIN / VOL click when moved (%.0f dB)", PRESETS[pr].name, 20 * std::log10(hiss(L)));
+    }
     {   /* DEEP: low chords grind less (the beating of 9 to 70 Hz in every band), big fast ones do not click, a chord at C4 is untouched */
         auto grind = [](const std::vector<float> &L) {
             double R = 0, E = 1e-12;

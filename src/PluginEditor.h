@@ -107,7 +107,7 @@ public:
     void drop(float across);                /* a drop lets go (0..1: where) */
     void step(float dt);                    /* moves what moves, redraws only that */
     int running() const { return (int)runs.size(); }
-    static constexpr int PW = 1944, PH = 549;
+    static constexpr int PW = 1704, PH = 549;
 private:
     struct Run { float x, y, end, r, speed, phase, age; bool resting; };
     struct Track { juce::Rectangle<int> area; float left; };
@@ -146,7 +146,8 @@ public:
     bool learning(int param) const;         /* MIDI Learn waits for a controller for it */
     float breath = 0;
     juce::uint32 lastArrow = 0; int lastArrowDir = 0;
-    juce::Image knobSprite[8][8], bg;
+    static constexpr int KNOBS = 10;
+    juce::Image knobSprite[KNOBS][8], bg;
     float scale = 0;
 private:
     void timerCallback() override;

@@ -16,10 +16,12 @@ using IRect = juce::Rectangle<int>;
 namespace {
 constexpr float PI = 3.14159265f;
 /* where things are (panel units, as in the 3D scene) */
-constexpr float KNOB_X[8] = { 315, 439, 563, 687, 827, 951, 1075, 1199 }, KNOB_Y = 615, KNOB_X0 = 255;
-const int KNOB_PARAM[8] = { hs::SINK, hs::WOBBLE, hs::ARRIVE, hs::STAY, hs::REVERB, hs::CHORUS, hs::DST, hs::DROWN };
+constexpr int KNOBS = Panel::KNOBS;           /* eight in the row; GAIN and VOL beside the window, over OCTAVE */
+constexpr float KNOB_X[KNOBS] = { 315, 439, 563, 687, 827, 951, 1075, 1199, 1365, 1365 }, KNOB_Y[KNOBS] = { 615, 615, 615, 615, 615, 615, 615, 615, 158, 338 };
+constexpr float SPRITE_X[KNOBS] = { 60, 184, 308, 432, 572, 696, 820, 944, 1060, 1180 };      /* in knobs.jpg */
+const int KNOB_PARAM[KNOBS] = { hs::SINK, hs::WOBBLE, hs::ARRIVE, hs::STAY, hs::REVERB, hs::CHORUS, hs::DST, hs::DROWN, hs::GAIN, hs::VOL };
 constexpr int FADER_X = 145, FADER_TOP = 535;
-const IRect WINDOW(102, 85, 1296, 366);
+const IRect WINDOW(102, 85, 1136, 366);
 const P2 ALT_DOWN(1321, 580), ALT_UP(1409, 580), MOOD_AT(1330, 695), DEEP_AT(1405, 692), PULSE_AT(1365, 580);
 constexpr float BASE_Y = 788;               /* the wordmark's line: the ?, the Ko-fi button and the maker's tag sit on it */
 const Colour INK(0xffd3d9e0), AMBER(0xffffa24a);
@@ -394,9 +396,9 @@ Panel::Panel(HeulsuseProcessor &p)
     : proc(p), closer(*this, hs::CLOSER), altDown(*this, -1), altUp(*this, 1), mood(*this, 0), deep(*this), pulse(*this), window(*this)
 {
     window.setBounds(WINDOW); addAndMakeVisible(window);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < KNOBS; i++) {
         auto *k = knobs.add(new Knob(*this, KNOB_PARAM[i], i));
-        k->setBounds((int)KNOB_X[i] - Knob::SIZE / 2, (int)KNOB_Y - Knob::SIZE / 2, Knob::SIZE, Knob::SIZE);
+        k->setBounds((int)KNOB_X[i] - Knob::SIZE / 2, (int)KNOB_Y[i] - Knob::SIZE / 2, Knob::SIZE, Knob::SIZE);
         addAndMakeVisible(k);
     }
     closer.setBounds(FADER_X - 50, FADER_TOP - Fader::CAP_H / 2, 100, Fader::TRAVEL + Fader::CAP_H); addAndMakeVisible(closer);
@@ -452,9 +454,9 @@ void Panel::sharp(float s)
     /* big downscales by a proper filter, once: the print stays crisp */
     bg = art->panel.rescaled((int)std::lround(W * s), (int)std::lround(H * s), juce::Graphics::highResamplingQuality);
     const int n = juce::jmax(8, (int)std::lround(Knob::SIZE * s));
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < KNOBS; i++)
         for (int k = 0; k < 8; k++) {
-            IRect from((int)((KNOB_X[i] - KNOB_X0 - Knob::SIZE * 0.5f) * 2), k * 240 + 120 - Knob::SIZE, Knob::SIZE * 2, Knob::SIZE * 2);
+            IRect from((int)((SPRITE_X[i] - Knob::SIZE * 0.5f) * 2), k * 240 + 120 - Knob::SIZE, Knob::SIZE * 2, Knob::SIZE * 2);
             auto img = art->knobs.getClippedImage(from).rescaled(n, n, juce::Graphics::highResamplingQuality).convertedToFormat(juce::Image::ARGB);
             img = juce::SoftwareImageType().convert(img);
             juce::Image::BitmapData b(img, juce::Image::BitmapData::readWrite);

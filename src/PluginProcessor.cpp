@@ -19,6 +19,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout HeulsuseProcessor::layout()
     for (int i = 0; i < heul::NPRESETS; i++) names.add(heul::PRESETS[i].name);
     l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { ID[PRESET], 1 }, NAME[PRESET], names, 0));
     l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { ID[DEEP], 1 }, NAME[DEEP], true));
+    knob(GAIN, 0.0f); knob(VOL, 0.5f);
     return l;
 }
 
@@ -105,6 +106,7 @@ void HeulsuseProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBu
     auto &c = engine.c;
     c.sink = value(SINK); c.wobble = value(WOBBLE); c.arrive = value(ARRIVE); c.stay = value(STAY);
     c.reverb = value(REVERB); c.chorus = value(CHORUS); c.dst = value(DST); c.drown = value(DROWN);
+    c.gain = value(GAIN); c.vol = value(VOL);
     c.closer = value(CLOSER); c.preset = (int)std::lround(value(PRESET)); c.deep = value(DEEP) > 0.5f ? 1.0f : 0.0f;
     if ((int)mono.size() < n) mono.assign((size_t)n, 0.0f);
     if ((int)right.size() < n) right.assign((size_t)n, 0.0f);
