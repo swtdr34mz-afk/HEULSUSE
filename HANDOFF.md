@@ -106,3 +106,6 @@ HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melan
 - Optional Stereo-Breite – aber Mono-Charakter als Standard.
 - „?“-Fenster als kleines Buch: kurze eigene Texte zu jeder Melancholie-Kategorie.
 - Mac-Icon-Kürzel: **HLSS**.
+
+Von Testversion auf Release: Label `test` und `hold` weg, PR auf ready, dann **etwas pushen** (oder Label `mac` ab- und wieder dranmachen). `mac` hängt
+schon seit dem Öffnen dran, nochmal setzen löst keinen Build aus, und dann merged nichts (22.12., 2.3).
