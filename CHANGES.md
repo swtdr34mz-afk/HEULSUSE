@@ -1,6 +1,10 @@
 # Changes
 
 ## Unreleased
+- [major] A new engine: imaginary players instead of fixed spectra. Every preset is now a little recording session, calculated, not sampled: players with their own entry, pitch and vibrato, hammers and strings, resonating bodies, a choir that opens its mouth. All in stereo.
+- 12 instruments instead of 19, each with a mechanism of its own: a harmonium, a pipe organ, eight cellos, a singing saw, a choir, an orchestra on a dying tape, a felt piano, a piano somebody bows on, frozen bells, a nylon guitar, a bowed bass and a bent music box.
+- Velocity: a soft touch is quiet and dark, a hard one loud and open.
+- Projects made with 1.0 open with the nearest new instrument.
 
 ## 1.0
 - First version: a melancholic tape keyboard in the spirit of the FRAKnoise Melancholytron, everything computed (no samples).

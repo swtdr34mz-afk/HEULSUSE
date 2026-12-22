@@ -13,9 +13,10 @@
 
 ## This repo
 - Start with HANDOFF.md.
-- `dsp/Tapes.h`: computes a strip per 4th key (sustained loop / struck); `dsp/Presets.h`: the presets (one line each) and
-  their body curves (`Curves.inc`, fitted by `tools/fit`); `dsp/Heul.h`: plays them (12 notes, drive per voice, transport,
-  glue, hall, the four effects, guard at -3 dBFS) and the `Library` all instances share. Header only, no JUCE.
+- `dsp/Tapes.h`: the recording session: `Players` (source, entry, scoop, vibrato, effort), `Hand` (struck, plucked, bells), the
+  `body` (curve + resonances + vowels, minimum phase), stereo strips with a seamless loop of 4.5 s. `dsp/Presets.h`: the 12
+  instruments (one block each), body curves in `Curves.inc` (`tools/fit`). `dsp/Heul.h`: plays them (12 notes, velocity, drive
+  per voice, transport, glue, hall, the four effects, guard at -3 dBFS) and the `Library` all instances share. No JUCE.
   NO noise sources (hiss, radio, breath) and no per-key randomness: unwanted. Keep the tests' limits (key to key, clicks with 8-note chords, no two presets alike).
 - The panel's pictures (`res/`) come from the 3D scene in `tools/design/`; the window (`hs_ui::Window`) is drawn live.
 - Tests: `cmake -B build-tools -DHS_TOOLS=ON` - `hs_engine_test [dir]` (every preset, the rules; with a dir it writes

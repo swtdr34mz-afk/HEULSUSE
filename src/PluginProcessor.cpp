@@ -77,7 +77,7 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
         int alt = (int)std::lround(value(OCTAVE));
         int sn = juce::jlimit(0, 127, n + 12 * alt);       /* OCTAVE: octaves */
         mapped[n & 127] = sn;
-        engine.noteOn(sn);
+        engine.noteOn(sn, m.getFloatVelocity());
         lastNote = sn; notes++;
         if (live >= heul::MAX_NOTES) pulse = 1.0f;          /* a note gave way: the lamp flickers */
         sustained.erase(std::remove(sustained.begin(), sustained.end(), sn), sustained.end());
@@ -132,6 +132,7 @@ void HeulsuseProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
     st.setProperty("uiScale", uiScale, nullptr);
+    st.setProperty("players", heul::NPRESETS, nullptr);         /* (from 2.0 on: which list of presets this is) */
     midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
@@ -141,6 +142,8 @@ void HeulsuseProcessor::setStateInformation(const void *data, int size)
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
             uiScale = (double)t.getProperty("uiScale", 0.0);
+            if (!t.hasProperty("players"))          /* a project of version 1.0: 19 presets then, the nearest one now */
+                for (auto c : t) if (c.getProperty("id").toString() == ID[PRESET]) c.setProperty("value", (float)heul::presetOf10((int)std::lround((double)c.getProperty("value"))), nullptr);
             midiLearn.load(t, *this);
             apvts.replaceState(t);
         }

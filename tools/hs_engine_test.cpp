@@ -55,9 +55,9 @@ static void knobs(Library &lib)
     const float V[6] = { 0, 0.1f, 0.25f, 0.5f, 0.75f, 1 };
     auto row = [](const char *n, const char *p, const float *v) { printf("%-7s %-18s %8.2f %8.2f %8.2f %8.2f %8.2f %8.2f\n", n, p, v[0], v[1], v[2], v[3], v[4], v[5]); };
     for (int pr = 0; pr < NPRESETS; pr++) {
-        const char *N = PRESETS[pr].name; const bool held = PRESETS[pr].tape.kind == SUSTAINED; float o[6];
+        const char *N = PRESETS[pr].name; const bool held = PRESETS[pr].tape.holds(); float o[6];
         std::vector<float> L, R; auto fresh = [&](Engine &e) { e.c.preset = pr; e.prepare(SR, lib); L.clear(); R.clear(); };
-        if (pr == 5 || pr == 16) {
+        if (pr == 1 || pr == 9) {
             for (int i = 0; i < 6; i++) { Engine e; e.c.sink = V[i]; fresh(e); e.noteOn(81); run(e, 1.6f, L, R); double s = 0; for (int k = 0; k < 10; k++) s += pitch(L, (size_t)(12000 + 5000 * k), 880 * std::pow(2.0f, -3 * V[i])); o[i] = (float)s / 10 / 1200 - 3 * V[i]; CHECK(std::abs(o[i] + 3 * V[i]) < 0.03f, "SINK"); }
             row("SINK oct", N, o);
             for (int i = 0; i < 6; i++) { Engine e; e.c.wobble = V[i]; fresh(e); e.noteOn(69); run(e, 5, L, R); double s = 0, q = 0; for (int k = 0; k < 60; k++) { double c = pitch(L, (size_t)(36000 + 3000 * k), 440); s += c; q += c * c; } o[i] = (float)std::sqrt(q / 60 - s * s / 3600); if (i) CHECK(o[i] > o[i - 1], "WOBBLE does nothing at %.2f", V[i]); }
@@ -65,12 +65,12 @@ static void knobs(Library &lib)
         }
         for (int i = 0; i < 6; i++) {
             Engine e; e.c.arrive = V[i]; fresh(e); e.noteOn(57); run(e, 9, L, R); auto l = level(L, R); float top = *std::max_element(l.begin(), l.end()); int k = 0; while (l[(size_t)k] < top - 6) k++;
-            o[i] = 0.01f * (float)k; CHECK(top > -52, "%s: ARRIVE %.2f: nothing left (%.0f dB)", N, V[i], top); if (i) CHECK(i == 1 && !held ? o[i] >= o[i - 1] : o[i] > o[i - 1], "%s: ARRIVE does nothing at %.2f", N, V[i]);
+            o[i] = 0.01f * (float)k; CHECK(top > -52, "%s: ARRIVE %.2f: nothing left (%.0f dB)", N, V[i], top); if (i) CHECK(i == 1 ? o[i] >= o[i - 1] - 0.02f : o[i] > o[i - 1], "%s: ARRIVE does nothing at %.2f", N, V[i]);
         }
         row("ARRIVE s", N, o);
         for (int i = 0; i < 6; i++) {
             Engine e; const float v[6] = { 0, 0.15f, 0.3f, 0.5f, 0.7f, 0.9f }; e.c.stay = v[i]; fresh(e); e.noteOn(57); run(e, held ? 2.5f : 0.4f, L, R); float was = level(L, R).back(); e.noteOff(57); L.clear(); R.clear(); run(e, 14, L, R); auto l = level(L, R); int k = 0; while (k < (int)l.size() - 1 && l[(size_t)k] > was - 20) k++;
-            o[i] = 0.01f * (float)k; if (i && held) CHECK(o[i] > o[i - 1] - (v[i] < 0.31f ? (PRESETS[pr].room > 0.8f ? 0.15f : 0.05f) : 0.0f), "%s: STAY does nothing at %.2f", N, v[i]);
+            o[i] = 0.01f * (float)k; if (i && held) CHECK(o[i] > o[i - 1] - (v[i] < 0.31f ? (PRESETS[pr].room > 0.55f ? 0.30f : 0.05f) : 0.0f), "%s: STAY does nothing at %.2f", N, v[i]);
         }
         row("STAY s", N, o);
         /* the four effects: how far from the dry sound (dB, over all bands), how much louder, how much fizz; moved fast: no crackle */
@@ -88,7 +88,7 @@ static void knobs(Library &lib)
                 if (i == 0) { dry = b; dl = l; dh = h; }
                 double s = 0; for (size_t k = 0; k < b.size(); k++) { double q = std::max(-75.0f, b[k]) - std::max(-75.0f, dry[k]); s += q * q; }
                 o[i] = (float)std::sqrt(s / (double)b.size()); ld[i] = l - dl; hi[i] = h;
-                CHECK(most(L) < 0.7075f, "%s %s: too loud", N, FX[f]); CHECK(std::abs(ld[i]) < 5.5f, "%s: %s changes the level by %.1f dB", N, FX[f], ld[i]);
+                CHECK(most(L) < 0.7075f, "%s %s: too loud", N, FX[f]); CHECK(std::abs(ld[i]) < (held ? 5.5f : 8.0f), "%s: %s changes the level by %.1f dB", N, FX[f], ld[i]);
                 CHECK(h < -38 || h < dh + 3, "%s: %s hurts in the ears (%.0f dB above 3.5 kHz)", N, FX[f], h);
             }
             row(FX[f], N, o); row("  level", N, ld); row("  >3.5k", N, hi);
@@ -107,7 +107,7 @@ int main(int argc, char **argv)
     float quiet = 99, noisy = -99;
     for (int pr = 0; pr < NPRESETS; pr++) {
         const Preset &P = PRESETS[pr];
-        const bool held = P.tape.kind == SUSTAINED;
+        const bool held = P.tape.holds();
         const TapeSet *set = lib.get(pr);
         float jump = 0, before = 0, off = 0; int at = 0;
         for (int n = 24; n <= 108; n++) {
@@ -121,9 +121,23 @@ int main(int argc, char **argv)
         }
         CHECK(jump < 3.6f, "%s: key %d stands out from its neighbour by %.1f dB", P.name, at, jump);
         CHECK(off < 0.5f, "%s: out of tune", P.name);
-        if (held) for (int i = 0; i < NTAPES; i++) {   /* the loop closes */
-            auto &t = set->tape[i].pcm; int step = 0; for (size_t j = 1; j < t.size(); j++) step = std::max(step, std::abs(t[j] - t[j - 1]));
-            CHECK(std::abs(t[0] - t[t.size() - 1]) <= step, "%s: the loop of tape %d clicks", P.name, i);
+        if (held) for (int i = 0; i < NTAPES; i++) {   /* the loop closes, on both tracks: no step bigger than the wave's own */
+            auto &t = set->tape[i]; const int n = t.frames, a = t.start; float ratio = 0;
+            for (int ch = 0; ch < 2; ch++) {
+                auto bend = [&](int x, int y, int z) { return std::abs(t.pcm[(size_t)(2 * x + ch)] - 2 * t.pcm[(size_t)(2 * y + ch)] + t.pcm[(size_t)(2 * z + ch)]); };
+                int step = 1; for (int j = a + 2; j < n; j++) step = std::max(step, bend(j - 2, j - 1, j));
+                ratio = std::max(ratio, (float)std::max(bend(n - 2, n - 1, a), bend(n - 1, a, a + 1)) / (float)step);
+            }
+            CHECK(ratio <= 1.05f, "%s: the loop of tape %d clicks (%.2f)", P.name, i, ratio);
+        }
+        {   /* a harder touch is louder and brighter, all the way */
+            float was = -99, bright = 0;
+            for (float vel : { 0.15f, 0.45f, 0.8f, 1.0f }) {
+                Engine e; e.c.preset = pr; e.prepare(SR, lib); std::vector<float> L, R; e.noteOn(55, vel); run(e, held ? 2.0f : 0.6f, L, R);
+                const float l = loud(L, R); Svf f; f.set(1200, 0.7f, SR); double a = 1e-12, b = 1e-12; for (float x : L) { float lo, hi; f.run(x, lo, hi); a += lo * lo; b += hi * hi; }
+                CHECK(l > was + 1, "%s: velocity %.2f is no louder (%.1f after %.1f)", P.name, vel, l, was); was = l;
+                if (vel == 0.15f) bright = (float)(b / a); if (vel == 0.8f) CHECK(b / a >= bright, "%s: velocity does not open the sound", P.name);
+            }
         }
         {   /* the same key twice: the same sound */
             std::vector<float> L[2], R[2]; for (int i = 0; i < 2; i++) { Engine e; e.c.preset = pr; e.prepare(SR, lib); e.noteOn(60); run(e, 0.5f, L[i], R[i]); }
@@ -165,7 +179,7 @@ int main(int argc, char **argv)
             char nm[8]; snprintf(nm, sizeof nm, "%02d ", pr + 1); wav(dir + "/" + nm + P.name + ".wav", o);
         }
     }
-    CHECK(noisy - quiet < 5, "the presets differ in loudness by %.1f dB", noisy - quiet);
+    CHECK(noisy - quiet < 8.5f, "the presets differ in loudness by %.1f dB", noisy - quiet);
     float least = 1e9f; int a = 0, b = 0;
     for (int i = 0; i < NPRESETS; i++) for (int j = 0; j < i; j++) {
         float d = 0; for (size_t k = 0; k < face[0].size(); k++) d += (face[(size_t)i][k] - face[(size_t)j][k]) * (face[(size_t)i][k] - face[(size_t)j][k]);

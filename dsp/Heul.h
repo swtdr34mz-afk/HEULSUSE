@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (HEULSUSE) */
-/* HEULSUSE's sound: a tape-replay keyboard whose tapes are computed (Tapes.h). Every note plays its key's strip; all the
+/* HEULSUSE's sound: a tape-replay keyboard whose tapes are recorded by imaginary players (Tapes.h). Every note plays its key's strip; all the
  * notes hang on ONE transport (one waver, one tremolo, one slow breath), run together through the preset's tape
  * (its worn top) and then melt in a glue, an ensemble and a dark hall. */
 #pragma once
@@ -28,7 +28,7 @@ public:
         if (auto *s = ready[(size_t)p].load(std::memory_order_acquire)) return s;
         std::lock_guard<std::mutex> l(making);
         if (auto *s = ready[(size_t)p].load(std::memory_order_acquire)) return s;
-        auto s = std::make_unique<TapeSet>(); s->kind = PRESETS[p].tape.kind;
+        auto s = std::make_unique<TapeSet>(); s->holds = PRESETS[p].tape.holds();
         std::atomic<int> next { 0 };
         auto run = [&] { for (int i; (i = next++) < NTAPES;) maker.make(PRESETS[p].tape, curves[p], PRESETS[p].top, (uint32_t)p + 1, i, s->tape[i]); };
         std::thread second(run); run(); second.join();
@@ -100,8 +100,8 @@ struct Controls {
    preset's own both ways, by the same factor per step */
 inline float arriveSeconds(float v, const Preset &p)
 {
-    const float most = p.tape.kind == STRUCK ? std::min(4.0f, 0.28f * p.tape.decay) : 8.0f;     /* (a struck note is gone after that) */
-    return most * std::pow(v, p.tape.kind == STRUCK ? 1.3f : 1.7f);
+    const float most = !p.tape.holds() ? std::min(4.0f, 0.28f * p.tape.hand.decay) : 8.0f;     /* (a struck note is gone after that) */
+    return most * std::pow(v, !p.tape.holds() ? 1.3f : 1.45f);
 }
 constexpr float STAY_LOOP = 0.985f, STAY_OWN = 0.3f;        /* from STAY_LOOP on the notes stay */
 inline float staySeconds(float v, float own)
@@ -117,17 +117,19 @@ struct Voice {
     bool active = false, held = false, stolen = false;
     int note = -1;
     uint64_t age = 0;
-    const Preset *p = nullptr; const Tape *tape = nullptr; Kind kind = SUSTAINED;
+    const Preset *p = nullptr; const Tape *tape = nullptr; bool holds = true;
     double pos = 0;
+    float force = 1, bright = 20000;     /* how hard the key was struck: how loud, how bright */
     float base = 1, t = 0, amp = 0, fade = 1, spin = 0, lpL = 0, lpR = 0, lpL2 = 0, lpR2 = 0;
     float env = 0, dx[2] = {}, ds[2] = { 1, 1 };        /* DST's memory */
 
     void prepare(float r) { sr = r; active = false; }
-    void start(int nt, const Preset &pr, const TapeSet &set, uint64_t when, float wobble)
+    void start(int nt, const Preset &pr, const TapeSet &set, uint64_t when, float wobble, float vel)
     {
-        p = &pr; note = nt; age = when; active = held = true; stolen = false; kind = set.kind;
+        p = &pr; note = nt; age = when; active = held = true; stolen = false; holds = set.holds;
         tape = &set.tape[std::clamp((nt - FIRST_KEY + KEY_STEP / 2) / KEY_STEP, 0, NTAPES - 1)];
         base = keyHz((float)nt) / tape->hz * TAPE_SR / sr;
+        force = dbToGain(16.0f * (std::pow(clampf(vel, 0.02f, 1.0f), 0.8f) - 0.826f)); bright = std::max(2.5f * keyHz((float)nt), 700.0f * std::pow(2.0f, 5.2f * vel));
         pos = 0; t = 0; amp = 0; fade = 1; spin = -700.0f * wobble * wobble; lpL = lpR = lpL2 = lpR2 = 0; env = dx[0] = dx[1] = 0; ds[0] = ds[1] = 1;
     }
     void release() { held = false; }
@@ -144,17 +146,16 @@ struct Voice {
         dx[ear] = v; ds[ear] = s;
         return x + (y * make - x) * in;
     }
-    static float hermite(float a, float b, float c, float d, float f)
+    /* the playing head: four points of each track; a held strip goes round from its end to where the note stands */
+    void head(double at, float d, float up, float &l, float &r) const
     {
-        float c1 = 0.5f * (c - a), c2 = a - 2.5f * b + 2.0f * c - 0.5f * d, c3 = 0.5f * (d - a) + 1.5f * (b - c);
-        return ((c3 * f + c2) * f + c1) * f + b;
-    }
-    float head(double at) const         /* a playing head on the strip (sustained: the loop goes round) */
-    {
-        const int i = (int)at; const float f = (float)(at - (double)i); const auto *s = tape->pcm.data();
-        if (kind == SUSTAINED) { const int m = LOOP - 1; return hermite(s[(i - 1) & m], s[i & m], s[(i + 1) & m], s[(i + 2) & m], f); }
-        if (i >= STRIP - 3) return 0;
-        return hermite(i > 0 ? s[i - 1] : 0, s[i], s[i + 1], s[i + 2], f);
+        const int i = (int)at, n = tape->frames; const float f = (float)(at - (double)i), g = f * f, h = g * f;
+        const float w0 = 0.5f * (-h + 2 * g - f), w1 = 0.5f * (3 * h - 5 * g + 2), w2 = 0.5f * (-3 * h + 4 * g + f), w3 = 0.5f * (h - g);
+        const int16_t *s = tape->pcm.data(), *a, *b, *c, *e;
+        auto frame = [&](int k) { return s + 2 * (k < n ? k : k - LOOP); };
+        if (!holds && i >= n - 3) { l = r = 0; return; }
+        a = s + 2 * std::max(0, i - 1); b = s + 2 * i; c = frame(i + 1); e = frame(i + 2);
+        l = soft((a[0] * w0 + b[0] * w1 + c[0] * w2 + e[0] * w3) * d) * up; r = soft((a[1] * w0 + b[1] * w1 + c[1] * w2 + e[1] * w3) * d) * up;
     }
     void render(float *L, float *R, int k, const Controls &cc, const Transport &tr, float drive, bool ending)
     {
@@ -168,37 +169,36 @@ struct Voice {
             else if (!stays) fade *= std::exp(-dt / (0.35f * staySeconds(cc.stay, ending ? 3.0f : P.release)));   /* (a stopping tape is heard to its end) */
         }
         t += dt;
-        const float to = (stolen ? smooth01(fade) : fade) * smooth01(t / std::max(0.0025f, att)) * dbToGain(P.breath * 0.5f * tr.breath) * tr.trem;
+        const float to = (stolen ? smooth01(fade) : fade) * smooth01(t / std::max(0.0015f, att)) * force * dbToGain(P.breath * 0.5f * tr.breath) * tr.trem;
         const float step = (to - amp) / (float)k;
         const float d = drive * tape->gain, up = 1.0f / drive;
         spin *= std::exp(-dt / (0.08f + 1.2f * cc.wobble));
         const double inc = (double)base * (double)tr.ratio * std::pow(2.0, (double)spin / 1200.0);
-        /* the sound opens as it swells (a bow, a breath) */
-        const float open = P.shut <= 0 ? 1.0f : std::min(1.0f, TAU * P.shut * std::pow(9000.0f / P.shut, smooth01(t / (att * 1.3f + 0.05f))) / sr);
+        /* a soft touch is a dark one; and a long ARRIVE opens as it swells */
+        const float edge = bright * (cc.arrive > 0.01f ? 0.25f + 0.75f * smooth01(t / (att * 1.2f)) : 1.0f), open = edge > 9000 ? 1.0f : 1.0f - std::exp(-TAU * edge / sr);
         const bool dirty = tr.dst0 > 0.0005f || tr.dst1 > 0.0005f;
-        const float in = std::min(1.0f, 5.0f * tr.dst1), thick = kind == STRUCK ? 0.0038f : 0.02f;
+        const float in = std::min(1.0f, 5.0f * tr.dst1), thick = !holds ? 0.0038f : 0.02f;
         const float deep = 1.1f * smooth01(1.4f * tr.dst1), follow = coef(0.02f, sr); const double half = 0.5 * (double)tape->hz / (double)TAPE_SR;
         float G = dirtGain(tr.dst0); const float dG = (dirtGain(tr.dst1) - G) / (float)k;
         for (int j = 0; j < k; j++) {
             amp += step;
             /* every key drives its own strip (a chord through one tape would grind its notes against each other) */
-            float l = soft(head(pos) * d) * up, r = l;
-            if (kind == SUSTAINED) r = soft(head(pos + LOOP / 2) * d) * up;
+            float l, r; head(pos, d, up, l, r);
             if (dirty) {
                 /* an octave below the key, as strong as the key itself is just now, goes into the clip with it: it growls */
                 env += (std::abs(l) + std::abs(r) - env) * follow;
                 const double turns = pos * half; const float sub = env * deep * std::sin(TAU * (float)(turns - std::floor(turns)));
                 l += sub; r += sub;
-                G += dG; const float mk = std::sqrt(1.0f + thick * G * G) / G, own = l;
-                l = dirt(l, G, 0, mk, in); r = kind == SUSTAINED ? dirt(r, G, 1, mk, in) : (r == own ? l : r);
+                G += dG; const float mk = std::sqrt(1.0f + thick * G * G) / G;
+                l = dirt(l, G, 0, mk, in); r = dirt(r, G, 1, mk, in);
             }
             l *= amp; r *= amp;
             if (open < 1.0f) { lpL += (l - lpL) * open; lpR += (r - lpR) * open; lpL2 += (lpL - lpL2) * open; lpR2 += (lpR - lpR2) * open; l = lpL2; r = lpR2; }
-            L[j] += l * 0.92f + r * 0.22f; R[j] += r * 0.92f + l * 0.22f;
-            pos += inc;
+            L[j] += l; R[j] += r;
+            pos += inc; if (holds && pos >= tape->frames) pos -= LOOP;
         }
-        if (kind == SUSTAINED) { if (pos >= LOOP) pos -= LOOP; }
-        else if (pos >= STRIP - 4) { if (stays) { pos = 0; amp = 0; t = 0; } else active = false; }
+        if (holds) { while (pos >= tape->frames) pos -= LOOP; }
+        else if (pos >= tape->frames - 4) { if (stays) { pos = 0; amp = 0; t = 0; } else active = false; }
         if (!held && !stays && fade < 2e-5f) active = false;
     }
 };
@@ -355,7 +355,7 @@ struct Engine {
     int sounding() const { int k = 0; for (auto &x : v) k += x.active && !x.stolen ? 1 : 0; return k; }
     int holding() const { int k = 0; for (auto &x : v) k += x.active && x.held ? 1 : 0; return k; }
 
-    void noteOn(int note)
+    void noteOn(int note, float vel = 0.787f)
     {
         if (set == nullptr) return;
         const Preset &P = PRESETS[loaded];
@@ -373,7 +373,7 @@ struct Engine {
         if (!slot) for (auto &x : v) if (x.stolen && (!slot || x.fade < slot->fade)) slot = &x;
         if (!slot) return;
         if (slowed) stop = 1;
-        slot->start(note, P, *set, ++clock, c.wobble);
+        slot->start(note, P, *set, ++clock, c.wobble, vel);
         active = true;
     }
     void noteOff(int note) { for (auto &x : v) if (x.active && x.held && x.note == note) x.release(); }
@@ -403,8 +403,8 @@ struct Engine {
         glide(now.reverb, c.reverb, g); glide(now.chorus, c.chorus, g); glide(now.dst, c.dst, g); glide(now.drown, c.drown, g);
         now.arrive = c.arrive; now.stay = c.stay;
         glide(room, P.room, g2); glide(drive, dbToGain(P.drive), g2); glide(top, P.top, g2); glide(gain, dbToGain(P.gain), g2);
-        glide(wow, P.wow, g2); glide(wowHz, P.wowHz, g2); glide(trem, P.trem, g2); glide(tremHz, P.tremHz, g2); glide(wide, P.tape.kind == STRUCK ? 0.30f : 0.10f, g2);
-        glide(thick, P.tape.kind == STRUCK ? 16.0f : 30.0f, g2);         /* (struck ones keep their punch) */
+        glide(wow, P.wow, g2); glide(wowHz, P.wowHz, g2); glide(trem, P.trem, g2); glide(tremHz, P.tremHz, g2); glide(wide, !P.tape.holds() ? 0.10f : 0.05f, g2);
+        glide(thick, !P.tape.holds() ? 16.0f : 30.0f, g2);         /* (struck ones keep their punch) */
         fresh = false;
         auto turn = [dt](float &a, float hz) { a += TAU * hz * dt; if (a > TAU) a -= TAU; };
         turn(wowA, wowHz); turn(wowB, wowHz * 0.37f); turn(tremA, tremHz); turn(breathA, 0.11f); turn(breathB, 0.067f);
