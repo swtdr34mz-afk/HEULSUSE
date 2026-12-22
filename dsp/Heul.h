@@ -122,8 +122,8 @@ struct Voice {
     double pos = 0;
     float force = 1, bright = 20000;     /* how hard the key was struck: how loud, how bright */
     float base = 1, t = 0, amp = 0, fade = 1, spin = 0, lpL = 0, lpR = 0, lpL2 = 0, lpR2 = 0;
-    float cut = 0, cents = 0, lift = 1, under = 1;      /* DEEP: from where on it is heard, its pure pitch, what makes up for it, DST's octave below */
-    Svf thinL[2], thinR[2];
+    float cut = 0, cents = 0, lift = 1, lift0 = 1, under = 1;      /* DEEP: from where on it is heard, its pure pitch, what makes up for it, DST's octave below */
+    Svf thinL[2], thinR[2]; bool thinned = false;
     float high = 0, high0 = 0; const Tape *above = nullptr; double pos2 = 0, base2 = 1;    /* DEEP: the same player an octave up, how much of him */
     float env = 0, dx[2] = {}, ds[2] = { 1, 1 };        /* DST's memory */
 
@@ -135,7 +135,7 @@ struct Voice {
         base = keyHz((float)nt) / tape->hz * TAPE_SR / sr;
         force = dbToGain(16.0f * (std::pow(clampf(vel, 0.02f, 1.0f), 0.8f) - 0.826f)); bright = std::max(2.5f * keyHz((float)nt), 700.0f * std::pow(2.0f, 5.2f * vel));
         above = &set.tape[std::clamp((nt + 12 - FIRST_KEY + KEY_STEP / 2) / KEY_STEP, 0, NTAPES - 1)]; base2 = keyHz((float)nt + 12) / above->hz * TAPE_SR / sr; pos2 = 0; high = high0 = 0;
-        cut = cents = 0; lift = under = 1; for (int i = 0; i < 2; i++) thinL[i] = thinR[i] = Svf();
+        thinned = false; cut = cents = 0; lift = lift0 = under = 1; for (int i = 0; i < 2; i++) thinL[i] = thinR[i] = Svf();
         pos = 0; t = 0; amp = 0; fade = 1; spin = -700.0f * wobble * wobble; lpL = lpR = lpL2 = lpR2 = 0; env = dx[0] = dx[1] = 0; ds[0] = ds[1] = 1;
     }
     void release() { held = false; }
@@ -182,8 +182,9 @@ struct Voice {
         const double inc = (double)base * (double)tr.ratio * std::pow(2.0, (double)(spin + cents) / 1200.0);
         /* a soft touch is a dark one; and a long ARRIVE opens as it swells */
         const float edge = bright * (cc.arrive > 0.01f ? 0.25f + 0.75f * smooth01(t / (att * 1.2f)) : 1.0f), open = edge > 9000 ? 1.0f : 1.0f - std::exp(-TAU * edge / sr);
-        const double inc2 = inc / (double)base * base2; const float d2 = drive * above->gain, hs = (high - high0) / (float)k; const bool raised = high > 0.002f || high0 > 0.002f;
-        const bool thin = cut > 12.0f; if (thin) for (auto *f : { thinL, thinR }) { f[0].set(cut, 0.54f, sr); f[1].set(cut, 1.31f, sr); }
+        const double inc2 = inc / (double)base * base2; const float d2 = drive * above->gain, hs = (high - high0) / (float)k; const bool raised = high > 0.0001f || high0 > 0.0001f;
+        const float liftBy = (lift - lift0) / (float)k;
+        thinned |= cut > 0.5f; const bool thin = thinned; if (thin) for (auto *f : { thinL, thinR }) { const float hz = std::max(10.0f, cut); f[0].set(hz, 0.54f, sr); f[1].set(hz, 1.31f, sr); }    /* (once in, it stays in: no step) */
         const bool dirty = tr.dst0 > 0.0005f || tr.dst1 > 0.0005f;
         const float in = std::min(1.0f, 5.0f * tr.dst1), thick = !holds ? 0.0038f : 0.02f;
         const float deep = under * 1.1f * smooth01(1.4f * tr.dst1), follow = coef(0.02f, sr); const double half = 0.5 * (double)tape->hz / (double)TAPE_SR;
@@ -203,7 +204,8 @@ struct Voice {
                 l = dirt(l, G, 0, mk, in); r = dirt(r, G, 1, mk, in);
             }
             l *= amp; r *= amp;
-            if (thin) { float x; for (auto &f : thinL) f.run(l, x, l); for (auto &f : thinR) f.run(r, x, r); l *= lift; r *= lift; }
+            if (thin) { float x; for (auto &f : thinL) f.run(l, x, l); for (auto &f : thinR) f.run(r, x, r); }
+            lift0 += liftBy; l *= lift0; r *= lift0;
             if (open < 1.0f) { lpL += (l - lpL) * open; lpR += (r - lpR) * open; lpL2 += (lpL - lpL2) * open; lpR2 += (lpR - lpR2) * open; l = lpL2; r = lpR2; }
             L[j] += l; R[j] += r;
             pos += inc; if (holds && pos >= tape->frames) pos -= LOOP;
@@ -338,8 +340,9 @@ struct Engine {
     Carpet carpet; Ensemble ens; Chorus chorus; Drown drown; Cathedral reverb;
     Svf topL[2], topR[2], hpL, hpR;
     Controls c, now;            /* where the panel stands / where the sound is: it glides there (no zipper) */
-    float wowA = 0, wowB = 1.3f, tremA = 0, breathA = 0, breathB = 2, stop = 1, glueEnv = 0, hand = 0, sideLow = 0, midLow = 0, lowness = 0, tail = 0, out = 0;
+    float wowA = 0, wowB = 1.3f, tremA = 0, breathA = 0, breathB = 2, stop = 1, glueEnv = 0, hand = 0, hand1 = 0, hand2 = 0, glueIn = 0, sideLow = 0, midLow = 0, lowness = 0, tail = 0, out = 0;
     float room = 0.5f, drive = 1, top = 5000, gain = 1, wow = 0, wowHz = 0.5f, trem = 0, tremHz = 5, wide = 0, thick = 40, high = 5000;
+    int handFor = 0;
     uint64_t clock = 0;
     bool active = false, fresh = true;
     std::vector<float> tmpR;
@@ -354,7 +357,7 @@ struct Engine {
     {
         for (auto &x : v) x.active = false;
         carpet.clear(); ens.clear(); chorus.clear(); drown.clear(); reverb.clear(); for (auto *f : { &topL[0], &topL[1], &topR[0], &topR[1], &hpL, &hpR }) *f = Svf();
-        glueEnv = hand = sideLow = midLow = 0; tail = 0; fresh = true; stop = 1; active = false;
+        glueEnv = hand = hand1 = hand2 = glueIn = sideLow = midLow = 0; tail = 0; fresh = true; stop = 1; active = false;
     }
     /* the chosen preset's tapes; until they are made (a moment) the ones before play on */
     void load(bool wait)
@@ -442,7 +445,7 @@ struct Engine {
             x.cut += (want - x.cut) * g; x.cents += (c - x.cents) * g2; x.under += ((i > 0 && hz < 330 ? 1.0f - amount : 1.0f) - x.under) * g;
             const float at = x.cut / std::max(0.05f, speed * keyHz((float)x.note) / x.tape->hz) / (is[i] > 1.5f * speed * keyHz((float)x.note) ? 2.0f : 1.0f); float up = 1;
             if (at > 12) { int q = 0; while (q < 3 && at > LIFT_HZ[q + 1]) q++; const float f = clampf((at - LIFT_HZ[q]) / (LIFT_HZ[q + 1] - LIFT_HZ[q]), 0, 1); up = x.tape->lift[q] + (x.tape->lift[q + 1] - x.tape->lift[q]) * f; if (at < LIFT_HZ[0]) up = 1 + (x.tape->lift[0] - 1) * at / LIFT_HZ[0]; }
-            x.lift += (up - x.lift) * g;
+            x.lift += (up - x.lift) * g; if (x.t <= 0) x.lift0 = x.lift;
         }
     }
     void chunk(float *outL, float *outR, int k)
@@ -484,7 +487,7 @@ struct Engine {
         topL[0].set(edge, 0.54f, sr); topR[0].set(edge, 0.54f, sr); topL[1].set(edge, 1.31f, sr); topR[1].set(edge, 1.31f, sr);
         hpL.set(20, 0.7f, sr); hpR.set(20, 0.7f, sr);
         float most = 0;
-        const float decay = 0.78f + 0.17f * room, wet = 0.42f * room, up = coef(0.02f, sr), press = coef(0.001f, sr), lowC = coef(1.0f / (TAU * 130.0f), sr), lift = coef(0.2f, sr), dn = coef(0.5f, sr), still2 = std::sqrt(stop);
+        const float decay = 0.78f + 0.17f * room, wet = 0.42f * room, up = coef(0.02f, sr), press = coef(0.001f, sr), calm = coef(0.03f, sr), lowC = coef(1.0f / (TAU * 130.0f), sr), lift = coef(0.2f, sr), dn = coef(0.5f, sr), still2 = std::sqrt(stop);
         for (int i = 0; i < k; i++) {
             /* the machine: its top worn off */
             float l = topL[1].low(topL[0].low(L[i])), r = topR[1].low(topR[0].low(R[i]));
@@ -492,6 +495,7 @@ struct Engine {
             const float sd = 0.5f * (l - r), md = 0.5f * (l + r); sideLow += (sd - sideLow) * lowC; midLow += (md - midLow) * lowC;
             l -= lowness * sideLow; r += lowness * sideLow;
             const float hl = l - 0.85f * lowness * midLow, hr = r - 0.85f * lowness * midLow; float a = hl * hl + hr * hr;
+            glueIn += (a - glueIn) * calm; a = glueIn;       /* (it must not follow a low note's single waves: that grinds) */
             glueEnv += (a - glueEnv) * (a > glueEnv ? up : dn);
             const float gl = gain * still2 / std::sqrt(std::sqrt(1.0f + glueEnv * thick));
             l *= gl; r *= gl;
@@ -508,8 +512,10 @@ struct Engine {
             l *= loom * loom; r *= loom * loom;
             if (!std::isfinite(l) || !std::isfinite(r)) { reset(); l = r = 0; }
             /* a big chord's strike leans on a soft hand (in within 2 ms, out in 0.2 s) before it reaches the guard */
-            const float pk = std::max(std::abs(l), std::abs(r)); hand += (pk - hand) * (pk > hand ? press : lift);
-            const float hq2 = hand * hand * 13.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
+            const float pk = std::max(std::abs(l), std::abs(r));
+            if (pk >= hand) { hand = pk; handFor = (int)(0.045f * sr); } else if (handFor > 0) handFor--; else hand += (pk - hand) * lift;
+            hand1 += (hand - hand1) * press; hand2 += (hand1 - hand2) * press;       /* (it waits longer than a low wave lasts, then lets go: it never follows the wave itself) */
+            const float hq2 = hand2 * hand2 * 10.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
             outL[i] = round(l * hold); outR[i] = round(r * hold);
         }
         bool still = false; for (auto &x : v) still |= x.active;

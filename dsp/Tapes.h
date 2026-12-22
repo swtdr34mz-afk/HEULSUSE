@@ -110,8 +110,8 @@ public:
         if (r.b.src != NOBODY) play(r.b, turns, hz, top, seed * 31u + 2u, out, x);
         if (r.hand.level > -98) strike(r.hand, hz, seed * 31u + 3u, r.holds() ? out.start : out.frames, x);
         through(r, curve, top, seed, hz, x);
-        /* every strip as loud as the next to the ear: the held part, or a struck note's first half second */
-        const size_t from = r.to > 0 ? 7200 : r.holds() ? n - (size_t)LOOP : 0, to = r.holds() ? n : 12000;
+        /* every strip as loud as the next to the ear: its first two and a half seconds, or a struck note's first half */
+        const size_t from = r.holds() ? 2400 : 0, to = r.holds() ? 60000 : 12000;
         double e = 1e-14; Cx z1, z2; const float c = 1.0f - std::exp(-TAU * 170.0f / TAPE_SR), b = 1.0f - std::exp(-TAU * 5200.0f / TAPE_SR);
         for (size_t i = from; i < to; i++) { z1 += (x[i] - z1) * c; z2 += (x[i] - z1 - z2) * b; e += (double)std::norm(z2); }
         /* DEEP: how much is missing to the ear when everything below a frequency is taken away */
@@ -158,21 +158,30 @@ private:
     }
     void play(const Players &p, double turns, float hz, float top, uint32_t seed, const Tape &t, std::vector<Cx> &x) const
     {
-        constexpr int W = 2048;
+        constexpr int W = 8192;
         const double oct = std::pow(2.0, p.octave); const float f0 = hz * (float)oct;
         if (f0 > 6500) return;
         std::vector<float> tab[2]; Dice d(seed);
         for (auto &w : tab) w.assign((size_t)W + 3, 0.0f);
-        std::vector<float> ph; for (int h = 0; h < 200; h++) ph.push_back(p.src == THROAT || p.src == PIPE ? TAU * d.uni() : 0.6f * (d.uni() - 0.5f));
-        for (int h = 1; h < 200 && f0 * (float)h < std::min(8200.0f, std::max(3.2f * top, 2.0f * f0)); h++)
-            for (int k = 0; k < 2; k++) {
-                const float a = dbToGain(partial(p, h, k == 1)); if (a < 2e-5f) continue;
-                for (int i = 0; i < W; i++) { const int q = (i * h) & (W - 1); tab[k][(size_t)i] += a * std::sin(TAU * (float)q / W + ph[(size_t)h]); }
+        /* Every player's partials start wherever they like (no two players alike): in step they would be a train of pulses, and
+           low down one hears every single one - it rattles like a creaking voice. And a low key's partials far up lie closer
+           together than the ear can tell apart, they only buzz: from the tenth on (at least 600 Hz) they step back */
+        auto shape = [&](int j) {
+            Dice own(seed * 131u + (uint32_t)j * 17u + 3u);        /* (its own: how many partials a key has must not change how its players play) */
+            std::vector<Cx> sum((size_t)W);        /* (dark in the real part, bright in the imaginary one) */
+            const float calm = std::max(10.0f * f0, 600.0f);
+            for (int h = 1; h < 200 && f0 * (float)h < std::min(7600.0f, std::max(2.4f * top, 2.0f * f0)); h++) {
+                const float f = f0 * (float)h, less = f > calm ? -14.0f * std::log2(f / calm) * smooth01((220.0f - f0) / 130.0f) : 0.0f, ph = TAU * own.uni();
+                const float a = dbToGain(partial(p, h, false) + less), b = dbToGain(partial(p, h, true) + less); if (b < 2e-5f && a < 2e-5f) continue;
+                Cx z = std::polar(1.0f, ph); const Cx w = std::polar(1.0f, TAU * (float)h / W);
+                for (int i = 0; i < W; i++) { sum[(size_t)i] += Cx(a * z.imag(), b * z.imag()); z = mul(z, w); }
             }
-        for (auto &w : tab) for (int i = 0; i < 3; i++) w[(size_t)W + (size_t)i] = w[(size_t)i];
+            for (int i = 0; i < W + 3; i++) { tab[0][(size_t)i] = sum[(size_t)(i & (W - 1))].real(); tab[1][(size_t)i] = sum[(size_t)(i & (W - 1))].imag(); }
+        };
         /* the tilt between the two is what effort sounds like; the group's power does not depend on its number */
         const float level = dbToGain(p.level) / std::sqrt((float)p.n), ls = (float)LOOP / TAPE_SR; const int n = t.frames; constexpr int B = 16;
         for (int j = 0; j < p.n; j++) {
+            shape(j);
             const float at = p.n > 1 ? (float)j / (float)(p.n - 1) : 0.5f;
             const float side = p.n > 1 ? (((j & 1) ? 1.0f : -1.0f) * (0.35f + 0.6f * d.uni())) : 0.0f, gl = std::sqrt(0.5f * (1 - side)), gr = std::sqrt(0.5f * (1 + side));
             const double cents = p.n > 1 ? p.detune * (2 * at - 1) : 0, N = std::round(turns * oct * std::pow(2.0, cents / 1200.0));
@@ -185,9 +194,9 @@ private:
                 const float s = (float)i / TAPE_SR, u = std::max(0.0f, s - enter), loop = (float)((double)i - t.start) / (float)LOOP;
                 const float deep = smooth01((u - 0.18f) / 0.75f);           /* the vibrato waits */
                 const double phase = first + N * (double)i / LOOP + (double)(vb * deep * std::sin(TAU * vm * loop + vp) + db * std::sin(TAU * drift * loop + dp)) - (double)(sc * tau * (1.0f - std::exp(-u / tau)));
-                const float move = 0.62f * std::sin(TAU * em * loop + ep) + 0.38f * std::sin(TAU * em2 * loop + ep2) + 0.25f * deep * (p.vib > 0 ? std::sin(TAU * vm * loop + vp) : 0.0f);
+                const float move = 0.80f * std::sin(TAU * em * loop + ep) + 0.20f * std::sin(TAU * em2 * loop + ep2) + 0.12f * deep * (p.vib > 0 ? std::sin(TAU * vm * loop + vp) : 0.0f);
                 const float up = smooth01(u / std::max(0.004f, p.rise)) * (p.bloom > 0 ? smooth01((s - 0.12f) / p.bloom) : 1.0f);
-                const float e = clampf((0.68f + 0.42f * p.effort * move) * (0.35f + 0.65f * smooth01(u / (2.2f * p.rise + 0.03f))), 0, 1), a = level * up * dbToGain(4.5f * p.effort * move);
+                const float e = clampf((0.68f + 0.30f * p.effort * move) * (0.35f + 0.65f * smooth01(u / (2.2f * p.rise + 0.03f))), 0, 1), a = level * up * dbToGain(2.4f * p.effort * move);
                 if (i > 0) {
                     double q = was; const double dq = (phase - was) / B; float A = wa, E = we; const float dA = (a - wa) / B, dE = (e - we) / B;
                     for (int k = i - B; k < i && k < n; k++) {
@@ -233,15 +242,15 @@ private:
     {
         static const float F[5][4] = { { 0, 0, 0, 0 }, { 260, 950, 2100, 2900 }, { 330, 780, 2350, 3000 }, { 480, 860, 2500, 3050 }, { 720, 1180, 2650, 3150 } }, A[5][4] = { { 0, 0, 0, 0 }, { 6, -14, -16, -22 }, { 7, 0, -12, -14 }, { 8, 5, -8, -8 }, { 8, 8, -2, -3 } };
         const int i = std::min(3, (int)v); const float f = v - (float)i; float p = 0;
-        for (int k = 0; k < 4; k++) { const float c = F[i][k] + (F[i + 1][k] - F[i][k]) * f, a = A[i][k] + (A[i + 1][k] - A[i][k]) * f, o = std::log2(hz / c) / (k == 0 ? 0.33f : 0.20f); p += dbToGain(2 * a) * std::exp(-o * o); }
-        return 10 * std::log10(p + 0.012f);
+        for (int k = 0; k < 4; k++) { const float c = F[i][k] + (F[i + 1][k] - F[i][k]) * f, a = A[i][k] + (A[i + 1][k] - A[i][k]) * f, o = std::log2(hz / c) / (k == 0 ? 0.50f : 0.28f); p += dbToGain(2 * a) * std::exp(-o * o); }
+        return 10 * std::log10(p + 0.08f);
     }
     /* the body as a filter: its curve, its resonances, the worn top; high up a key is mostly its first partial (or two
        neighbours on different strips would jump). Minimum phase: it answers at once */
     void body(const Recipe &r, const float *curve, float top, uint32_t seed, float hz, float vowel, std::vector<Cx> &H) const
     {
         Dice d(seed * 97u + 5u); float at[30], q[30], up[30]; const int m = 30;
-        for (int i = 0; i < m; i++) { at[i] = 170.0f * std::pow(6500.0f / 170.0f, ((float)i + 0.7f * d.uni()) / (float)m); q[i] = 0.035f + 0.05f * d.uni(); up[i] = (i & 1 ? -0.8f : 1.0f) * (0.6f + 0.6f * d.uni()); }
+        for (int i = 0; i < m; i++) { at[i] = 170.0f * std::pow(6500.0f / 170.0f, ((float)i + 0.7f * d.uni()) / (float)m); q[i] = 0.09f + 0.08f * d.uni(); up[i] = (i & 1 ? -0.8f : 1.0f) * (0.6f + 0.6f * d.uni()); }
         const float worn = std::max(top, 1.4f * hz), first = bodyDb(curve, hz), room = 45.0f - 48.0f * smooth01(std::log2(hz / 350.0f) / 1.6f);
         H.assign(FFT, Cx());
         for (int k = 0; k <= FFT / 2; k++) {

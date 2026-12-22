@@ -36,6 +36,8 @@ Kraft), Hände (Hammer, Zupfen, Glocken), Körper mit Resonanzen, Vokale; Stereo
 über `presetOf10`. Neues Instrument = ein Block in `Presets.h` + eine Zeile in `Curves.inc`, danach `hs_engine_test`.
 DEEP (Schalter, ab Werk an, `Engine::tidy`): tiefe Akkorde aufräumen – nur der tiefste Ton behält Bass, gedrängte Töne unter C3
 übernimmt der Spieler eine Oktave höher, reine Stimmung über dem Basston, Bass mono; ab C4 unverändert.
+Knirschen (22.12.): kam von Obertönen im Gleichtakt (Impulse), Chor/Orchester eine Oktave tiefer, Lautstärke-Regelung, die tiefen Wellen folgte,
+und Sprüngen in DEEP. Test `crackles` in hs_engine_test (über 3 kHz, 14 dB über der Umgebung) fängt das jetzt ab.
 **Offen:** Rückmeldungen.
 MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
 

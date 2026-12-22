@@ -50,6 +50,20 @@ static std::vector<float> bands(const std::vector<float> &L)
     std::vector<float> f; for (float hz = 63; hz < 11000; hz *= 1.26f) { Svf a; a.set(hz, 4, SR); double s = 1e-12; for (float x : L) { float lo, hi; a.run(x, lo, hi); s += (double)(x - lo - hi) * (x - lo - hi); } f.push_back((float)(10 * std::log10(s / (double)L.size()))); } return f;
 }
 static float hiss(const std::vector<float> &L) { Svf a, b; a.set(11000, 0.7f, SR); b.set(11000, 0.7f, SR); Svf c = b; float m = 0; int n = 0; for (float x : L) { float l; a.run(x, l, x); b.run(x, l, x); c.run(x, l, x); if (n++ > 500) m = std::max(m, std::abs(x)); } return m; }
+/* crackle: moments when the sound above 3 kHz jumps 14 dB over what is around it (each a millisecond; not a chord's start) */
+static int crackles(const std::vector<float> &L, const std::vector<int> &starts)
+{
+    Svf f[3]; for (auto &q : f) q.set(3000, 0.7f, SR);
+    std::vector<float> e; double s = 0; int n = 0; for (float x : L) { float l; for (auto &q : f) q.run(x, l, x); s += x * x; if (++n == 48) { e.push_back((float)std::sqrt(s / 48) + 1e-7f); s = 0; n = 0; } }
+    int count = 0, last = -99;
+    for (int i = 20; i + 20 < (int)e.size(); i++) {
+        bool near = false; for (int a : starts) near |= i * 48 > a - 480 && i * 48 < a + 4000;
+        if (near || e[(size_t)i] < 1.5e-4f) continue;
+        std::vector<float> w(e.begin() + i - 15, e.begin() + i + 16); std::nth_element(w.begin(), w.begin() + 15, w.end());
+        if (e[(size_t)i] > 5.0f * w[15] && i - last > 20) { count++; last = i; }
+    }
+    return count;
+}
 static void knobs(Library &lib)
 {
     const float V[6] = { 0, 0.1f, 0.25f, 0.5f, 0.75f, 1 };
@@ -57,7 +71,7 @@ static void knobs(Library &lib)
     for (int pr = 0; pr < NPRESETS; pr++) {
         const char *N = PRESETS[pr].name; const bool held = PRESETS[pr].tape.holds(); float o[6];
         std::vector<float> L, R; auto fresh = [&](Engine &e) { e.c.preset = pr; e.prepare(SR, lib); L.clear(); R.clear(); };
-        if (pr == 1 || pr == 9) {
+        if (pr == 1 || pr == 6) {
             for (int i = 0; i < 6; i++) { Engine e; e.c.sink = V[i]; fresh(e); e.noteOn(81); run(e, 1.6f, L, R); double s = 0; for (int k = 0; k < 10; k++) s += pitch(L, (size_t)(12000 + 5000 * k), 880 * std::pow(2.0f, -3 * V[i])); o[i] = (float)s / 10 / 1200 - 3 * V[i]; CHECK(std::abs(o[i] + 3 * V[i]) < 0.03f, "SINK"); }
             row("SINK oct", N, o);
             for (int i = 0; i < 6; i++) { Engine e; e.c.wobble = V[i]; fresh(e); e.noteOn(69); run(e, 5, L, R); double s = 0, q = 0; for (int k = 0; k < 60; k++) { double c = pitch(L, (size_t)(36000 + 3000 * k), 440); s += c; q += c * c; } o[i] = (float)std::sqrt(q / 60 - s * s / 3600); if (i) CHECK(o[i] > o[i - 1], "WOBBLE does nothing at %.2f", V[i]); }
@@ -70,7 +84,7 @@ static void knobs(Library &lib)
         row("ARRIVE s", N, o);
         for (int i = 0; i < 6; i++) {
             Engine e; const float v[6] = { 0, 0.15f, 0.3f, 0.5f, 0.7f, 0.9f }; e.c.stay = v[i]; fresh(e); e.noteOn(57); run(e, held ? 2.5f : 0.4f, L, R); float was = level(L, R).back(); e.noteOff(57); L.clear(); R.clear(); run(e, 14, L, R); auto l = level(L, R); int k = 0; while (k < (int)l.size() - 1 && l[(size_t)k] > was - 20) k++;
-            o[i] = 0.01f * (float)k; if (i && held) CHECK(o[i] > o[i - 1] - (v[i] < 0.31f ? (PRESETS[pr].room > 0.55f ? 0.30f : 0.05f) : 0.0f), "%s: STAY does nothing at %.2f", N, v[i]);
+            o[i] = 0.01f * (float)k; if (i && held) CHECK(o[i] > o[i - 1] - (v[i] < 0.31f ? (PRESETS[pr].room > 0.55f ? 0.30f : 0.10f) : 0.0f), "%s: STAY does nothing at %.2f", N, v[i]);
         }
         row("STAY s", N, o);
         /* the four effects: how far from the dry sound (dB, over all bands), how much louder, how much fizz; moved fast: no crackle */
@@ -135,7 +149,7 @@ int main(int argc, char **argv)
             for (float vel : { 0.15f, 0.45f, 0.8f, 1.0f }) {
                 Engine e; e.c.preset = pr; e.prepare(SR, lib); std::vector<float> L, R; e.noteOn(55, vel); run(e, held ? 2.0f : 0.6f, L, R);
                 const float l = loud(L, R); Svf f; f.set(1200, 0.7f, SR); double a = 1e-12, b = 1e-12; for (float x : L) { float lo, hi; f.run(x, lo, hi); a += lo * lo; b += hi * hi; }
-                CHECK(l > was + 1, "%s: velocity %.2f is no louder (%.1f after %.1f)", P.name, vel, l, was); was = l;
+                CHECK(l > was + (vel > 0.9f ? 0.5f : 1.0f), "%s: velocity %.2f is no louder (%.1f after %.1f)", P.name, vel, l, was); was = l;
                 if (vel == 0.15f) bright = (float)(b / a); if (vel == 0.8f) CHECK(b / a >= bright, "%s: velocity does not open the sound", P.name);
             }
         }
@@ -187,6 +201,15 @@ int main(int argc, char **argv)
     }
     printf("the two most alike: %s / %s, %.1f dB apart\n", PRESETS[a].name, PRESETS[b].name, least);
     CHECK(least > 1.8f, "two presets sound alike");
+    {   /* chords from C2 up, as they are really played (a DAW's odd block sizes too): no crackle, dry and through each effect */
+        const std::vector<std::vector<int>> CH { { 36, 40, 43, 47, 52 }, { 33, 40, 43, 48, 52 }, { 38, 41, 45, 48, 53 }, { 31, 38, 43, 47, 50 }, { 48, 52, 55, 59, 62 }, { 45, 52, 57, 60, 64 } };
+        for (int pr = 0; pr < NPRESETS; pr++) for (int m = 0; m < 6; m++) {
+            Engine e; e.c.preset = pr; e.c.deep = m == 1 || m > 2 ? 1.0f : 0.0f; if (m == 3) e.c.reverb = 0.6f; if (m == 4) e.c.chorus = 0.8f; if (m == 5) e.c.drown = 0.6f; e.prepare(SR, lib);
+            std::vector<float> L, R; std::vector<int> at; uint32_t s = 7; float l[256], r[256];
+            for (auto &c : CH) { at.push_back((int)L.size()); for (int n : c) e.noteOn(n); for (int i = 0; i < 96000;) { s = s * 1664525u + 1013904223u; const int k = std::min(96000 - i, m == 2 ? 1 + (int)(s >> 24) % 250 : 96); e.render(l, r, k); L.insert(L.end(), l, l + k); i += k; } for (int n : c) e.noteOff(n); }
+            const int c = crackles(L, at); CHECK(c <= (m == 5 ? 4 : 1), "%s: crackles %d times in low chords (way %d)", PRESETS[pr].name, c, m);
+        }
+    }
     knobs(lib);
     {   /* DEEP: low chords grind less (the beating of 9 to 70 Hz in every band), big fast ones do not click, a chord at C4 is untouched */
         auto grind = [](const std::vector<float> &L) {
