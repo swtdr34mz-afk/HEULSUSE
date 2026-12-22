@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [major] A new engine: imaginary players instead of fixed spectra. Every preset is now a little recording session, calculated, not sampled: players with their own entry, pitch and vibrato, hammers and strings, resonating bodies, a choir that opens its mouth. All in stereo.
+
+## 2.0
+- A new engine: imaginary players instead of fixed spectra. Every preset is now a little recording session, calculated, not sampled: players with their own entry, pitch and vibrato, hammers and strings, resonating bodies, a choir that opens its mouth. All in stereo.
 - 12 instruments instead of 19, each with a mechanism of its own: a harmonium, a pipe organ, eight cellos, a singing saw, a choir, an orchestra on a dying tape, a felt piano, a piano somebody bows on, frozen bells, a nylon guitar, a bowed bass and a bent music box.
 - DEEP, a switch for playing low: chords around C2 stay clear. The lowest note keeps the bass, crowded low notes open up an octave above it, and the chord is tuned pure over its bass, so it stands still instead of grinding. High chords are left alone.
 - Velocity: a soft touch is quiet and dark, a hard one loud and open.
