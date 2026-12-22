@@ -229,7 +229,7 @@ int main(int argc, char **argv)
         }
         play(1, 1, false, L, R); float most = 0; for (size_t i = 0; i < L.size(); i++) most = std::max(most, std::max(std::abs(L[i]), std::abs(R[i])));
         CHECK(most < 0.7080f, "%s: VOL gets past the guard (%.2f)", PRESETS[pr].name, most);
-        play(0, 1, false, L, R); printf("  vol full: %+.1f dB\n", db(L) - db(L0)); CHECK(db(L) > db(L0) + 2.5, "%s: VOL gives too little", PRESETS[pr].name);
+        play(0, 1, false, L, R); printf("  vol full: %+.1f dB\n", db(L) - db(L0)); CHECK(db(L) > db(L0) + 1.5, "%s: VOL gives too little", PRESETS[pr].name);
         play(0, 0, false, L, R); CHECK(db(L) < -100, "VOL at zero is not silent");
         play(0, 0.35f, false, L, R); CHECK(db(L) < db(L0) - 3, "%s: VOL turns nothing down", PRESETS[pr].name);
         play(0, 0.5f, true, L, R); CHECK(hiss(L) < 0.004f, "%s: GAIN / VOL click when moved (%.0f dB)", PRESETS[pr].name, 20 * std::log10(hiss(L)));

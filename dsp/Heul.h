@@ -94,7 +94,7 @@ struct Controls {
     float reverb = 0, chorus = 0, dst = 0, drown = 0;
     float closer = 0.8f;    /* 0..1: the level (1: pulled all the way towards you) */
     float gain = 0;         /* 0..1: how hot the strips are driven, up to 24 dB */
-    float vol = 0.5f;       /* 0..1: the level that goes out (0.5: as it is, 1: +12 dB) */
+    float vol = 0.5f;       /* 0..1: the level that goes out (0.5: as it is, 1: up to 9 dB more) */
     float deep = 0;         /* 0 or 1: low chords stay clear (see Engine::tidy) */
     float bend = 0;         /* -1..1 */
     int preset = 0;
@@ -460,7 +460,7 @@ struct Engine {
             x.lift += (up - x.lift) * g; if (x.t <= 0) x.lift0 = x.lift;
         }
     }
-    /* CLOSER is the hand on the fader, VOL what goes out: in the middle as it is, up to 12 dB more. Half of that goes in before the
+    /* CLOSER is the hand on the fader, VOL what goes out: in the middle as it is, up to 9 dB more for a single note, 2 to 6 for a big chord. Half of that goes in before the
        soft hand (single notes come forward), half after it (chords do too), the guard behind; turned down it all comes after them */
     static float loomOf(const Controls &x) { return x.closer * x.closer * 2.0f * std::max(0.5f, x.vol); }
     static float pushOf(const Controls &x) { return 2.0f * std::max(0.5f, x.vol); }
@@ -533,8 +533,8 @@ struct Engine {
             if (pk >= hand) { hand = pk; handFor = (int)(0.045f * sr); } else if (handFor > 0) handFor--; else hand += (pk - hand) * lift;
             hand1 += (hand - hand1) * press; hand2 += (hand1 - hand2) * press;       /* (it waits longer than a low wave lasts, then lets go: it never follows the wave itself) */
             const float hq2 = hand2 * hand2 * 10.0f, hold = 1.0f / std::sqrt(std::sqrt(1.0f + hq2 * hq2));
-            const float vo = out0 + (out1 - out0) * in; const float pu = push0 + (push1 - push0) * in, full = hand2 * hold * pu * 2.5f, f2 = full * full, f4 = f2 * f2;
-            const float ps = hold * pu * (pu > 1.0001f ? std::pow(1.0f + f4, -0.25f) : 1.0f);      /* (VOL far up leans on the hand too, not on the guard: loud, no crackle) */
+            const float vo = out0 + (out1 - out0) * in; const float pu = push0 + (push1 - push0) * in, at = hand2 * hold * 2.8f, a4 = at * at * at * at, p4 = pu * pu * pu * pu;
+            const float ps = hold * pu * std::sqrt(std::sqrt((1.0f + a4) / (1.0f + a4 * p4)));      /* (VOL far up leans on the hand too, not on the guard: loud, no crackle) */
              outL[i] = vo * round(l * ps); outR[i] = vo * round(r * ps);
         }
         bool still = false; for (auto &x : v) still |= x.active;
