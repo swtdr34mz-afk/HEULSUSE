@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 2.1
 - Fix: MOOD did nothing in every second octave. Now a click goes to the next instrument; hold it and play a key to pick one directly, C to B are the 12 instruments, in any octave.
 
 ## 2.0
