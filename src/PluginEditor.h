@@ -13,7 +13,7 @@ namespace hs_ui {
 /* the pictures and fonts: kept while an editor is open, freed with the last one */
 struct Art {
     Art();
-    juce::Image panel, knobs, fader, tag;     /* 2 pixels a unit; knobs: 8 rows, one ridge's turn in 8 steps */
+    juce::Image panel, knobs, fader, tag, deep;     /* 2 pixels a unit; knobs: 8 rows, one ridge's turn in 8 steps */
     juce::Image fog, night, drops;                  /* the window: 1.5 pixels a unit */
     juce::Typeface::Ptr hand;
 };
@@ -76,6 +76,16 @@ private:
     Panel &panel;
 };
 
+class Switch : public juce::Component       /* DEEP: a toggle (the panel's picture shows it down, the sprite up) */
+{
+public:
+    explicit Switch(Panel &p) : panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
+    void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;
+private:
+    Panel &panel;
+};
+
 class Lamp : public juce::Component         /* PULSE */
 {
 public:
@@ -130,6 +140,7 @@ public:
     juce::OwnedArray<Knob> knobs;
     Fader closer;
     Button altDown, altUp, mood;
+    Switch deep;
     Lamp pulse;
     Window window;
     bool learning(int param) const;         /* MIDI Learn waits for a controller for it */

@@ -47,11 +47,19 @@ fcap=[box(x,FY,.14,.62,.40,.34,brushed,.028),box(x,FY,.478,.62,.035,.006,gap,.00
 text('closer',x,-3.35,.125,.235,'jost',ink)
 def tri(x,y,d,m):
     s=.27; slab([(x-d*s*.55,y+s*.8),(x-d*s*.55,y-s*.8),(x+d*s*.85,y)],[],.1,.3,m,.045)
-tri(5.80,-1.70,-1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); tri(6.50,-1.70,1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); text('octave',6.15,-2.25,.125,.21,'jost',ink)
+tri(5.71,-1.70,-1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); tri(6.59,-1.70,1,brushed); metals.append(bpy.context.scene.collection.objects[-1]); text('octave',6.15,-2.25,.125,.21,'jost',ink)
 PX=5.80; OX=6.55
-lathe(PX,-2.85,.12,[(.27,0),(.27,.05),(.24,.07)],metal,96); f=lathe(PX,-2.85,.14,[(.20,0),(.20,.1),(.185,.115),(.18,.115),(.02,.105)],face,128); f.modifiers.clear(); metals.append(f); text('mood',PX,-3.35,.125,.21,'jost',ink); text('pulse',OX,-3.35,.125,.21,'jost',ink)
-lathe(OX,-2.85,.12,[(.13,0),(.13,.03),(.10,.05)],metal,64)
-lens=mat('lens',(.05,.02,.008),.12,0,coat=1); lampo=lathe(OX,-2.85,.13,[(.085,0),(.075,.05),(.04,.08),(.005,.085)],lens,48)
+lathe(PX,-2.85,.12,[(.27,0),(.27,.05),(.24,.07)],metal,96); f=lathe(PX,-2.85,.14,[(.20,0),(.20,.1),(.185,.115),(.18,.115),(.02,.105)],face,128); f.modifiers.clear(); metals.append(f); text('mood',PX,-3.35,.125,.21,'jost',ink); text('deep',OX,-3.35,.125,.21,'jost',ink)
+LX,LY=6.15,-1.70       # pulse: the lamp between octave's arrows
+lathe(LX,LY,.12,[(.13,0),(.13,.03),(.10,.05)],metal,64)
+lens=mat('lens',(.05,.02,.008),.12,0,coat=1); lampo=lathe(LX,LY,.13,[(.085,0),(.075,.05),(.04,.08),(.005,.085)],lens,48)
+# deep: a chrome toggle - washer, nut, bushing, a lever with a round tip
+chrome=mat('chrome',(.80,.81,.83),.10,1); washer=turned('washer',(.60,.61,.63),.30,.7)
+w=lathe(OX,-2.85,.12,[(.235,0),(.235,.02),(.225,.028),(.10,.028)],washer,96); w.modifiers.clear(); metals.append(w)
+slab([(OX+.195*math.cos(math.pi/3*k+.21),-2.85+.195*math.sin(math.pi/3*k+.21)) for k in range(6)],[],.14,.10,chrome,.016); metals.append(bpy.context.scene.collection.objects[-1])
+metals.append(lathe(OX,-2.85,.22,[(.125,0),(.125,.09),(.115,.10),(.085,.10),(.07,.05),(.0,.04)],chrome,96))
+lever=lathe(OX,-2.85,.26,[(.045,0),(.052,.15),(.066,.40),(.078,.52),(.080,.57),(.070,.615),(.045,.645),(.004,.655)],chrome,64); metals.append(lever)
+lever.rotation_euler[0]=math.radians(27)        # (down: off)
 text('heulsuse',-6.52,-3.78,.125,.30,'jost',ink,'LEFT',1.5)
 world((.10,.14,.2),.5); area(-7,6,8,5,2.2,700,(.75,.86,1)); area(6,-9,5,7,1,260,(1,.72,.45)); area(0,9,3,12,.5,160,(.6,.75,1)); o=area(-3,-1,14,10,6,520,(.7,.82,1),(-1,-1.5,0)); o.visible_glossy=False
 
@@ -67,6 +75,7 @@ def RENDER():
     r=sc.render; r.resolution_x=3000; r.resolution_y=1640; r.resolution_percentage=100; O=out
     # the knobs: 8 steps from one groove to the next, each with its own dirt
     for o in fcap: o.hide_render=True
+    if __import__('os').environ.get('PREVIEW'): region(4.5,-3.8,7.5,-1.0); sc.cycles.samples=48; go(O+'deep_off.png'); lever.rotation_euler[0]=-math.radians(27); go(O+'deep_on.png'); return
     region(-4.95,-2.65,5.05,-1.45); sc.cycles.samples=80
     import os
     for k in ([] if os.environ.get('ONLY_PANEL') else range(8)):       # (new words on the panel: ONLY_PANEL=1)
@@ -75,6 +84,7 @@ def RENDER():
     for o in caps: o.rotation_euler[2]=0       # (their shadows belong to the panel's picture; the sprites cover the caps)
     # the panel, nothing on it that moves
     region(-7.5,-4.1,7.5,-.6); sc.cycles.samples=64; go(O+'lower.png')
+    lever.rotation_euler[0]=-math.radians(27); region(6.05,-3.25,7.05,-2.40); sc.cycles.samples=128; go(O+'deep.png'); lever.rotation_euler[0]=math.radians(27)
     # the fader's cap with its own shadow, on nothing
     for o in fcap: o.hide_render=False
     for o in sc.objects:

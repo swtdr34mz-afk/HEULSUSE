@@ -76,7 +76,7 @@ int main(int argc, char **argv)
         };
         InsideMenus inside; inside.home = ed.get(); juce::LookAndFeel::setDefaultLookAndFeel(&inside);
         for (auto *k : panel.knobs) rightClick(*k, hs::NAME[k->param]);
-        rightClick(panel.closer, "closer"); rightClick(panel.altDown, "octave"); rightClick(panel.altUp, "octave"); rightClick(panel.mood, "mood");
+        rightClick(panel.closer, "closer"); rightClick(panel.altDown, "octave"); rightClick(panel.altUp, "octave"); rightClick(panel.mood, "mood"); rightClick(panel.deep, "deep");
         juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
         auto send = [&](int cc, int v) { m.addEvent(juce::MidiMessage::controllerEvent(1, cc, v), 0); proc.processBlock(b, m); m.clear(); };
         for (int i = 0; i < hs::NPARAM; i++) {
@@ -116,6 +116,13 @@ int main(int argc, char **argv)
         proc.setValue(hs::SINK, 0.37f);
         juce::MemoryBlock mb; proc.getStateInformation(mb);
         HeulsuseProcessor other; other.setStateInformation(mb.getData(), (int)mb.getSize());
+        {   /* a project saved with 1.0: its preset 18 (Thousand Voices then) opens as the choir now */
+            auto xml = juce::AudioProcessor::getXmlFromBinary(mb.getData(), (int)mb.getSize()); auto t = juce::ValueTree::fromXml(*xml); t.removeProperty("players", nullptr);
+            for (auto c : t) if (c.getProperty("id").toString() == hs::ID[hs::PRESET]) c.setProperty("value", 18.0f, nullptr);
+            juce::MemoryBlock old; auto x2 = t.createXml(); juce::AudioProcessor::copyXmlToBinary(*x2, old);
+            HeulsuseProcessor ten; ten.setStateInformation(old.getData(), (int)old.getSize());
+            if (juce::String(ten.getProgramName(ten.getCurrentProgram())) != "Thousand Voices") fail("a project of 1.0 lost its preset");
+        }
         if (std::abs(other.value(hs::SINK) - 0.37f) > 0.01f || other.getCurrentProgram() != preset) fail("the state did not come back");
     }
     printf(failures ? "FAILED\n" : "ok\n");
