@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: MOOD did nothing in every second octave. Now a click goes to the next instrument; hold it and play a key to pick one directly, C to B are the 12 instruments, in any octave.
 
 ## 2.0
 - A new engine: imaginary players instead of fixed spectra. Every preset is now a little recording session, calculated, not sampled: players with their own entry, pitch and vibrato, hammers and strings, resonating bodies, a choir that opens its mouth. All in stereo.

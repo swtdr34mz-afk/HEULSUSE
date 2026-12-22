@@ -110,8 +110,36 @@ int main(int argc, char **argv)
         }
         proc.setValue(hs::OCTAVE, 2); m.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8)100), 0); proc.processBlock(b, m); m.clear();
         if (proc.lastNote != 84) fail("octave"); proc.setValue(hs::OCTAVE, 0);
-        proc.mood = true; m.addEvent(juce::MidiMessage::noteOn(1, 55, (juce::uint8)100), 0); proc.processBlock(b, m); m.clear(); spin(100);
-        if (proc.getCurrentProgram() != 7) fail("mood"); proc.setCurrentProgram(preset);
+        /* MOOD: held with a key: that key's instrument, in every octave; a click alone: the next one, and no note is lost */
+        auto press = [&](bool on) {
+            auto now = juce::Time::getCurrentTime(); auto mid = panel.mood.getLocalBounds().getCentre().toFloat();
+            juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), mid, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0, &panel.mood, &panel.mood, now, mid, now, 1, false);
+            if (on) panel.mood.mouseDown(e); else panel.mood.mouseUp(e);
+        };
+        for (int n = 24; n < 108; n++) {
+            press(true); m.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8)100), 0); proc.processBlock(b, m); m.clear(); spin(5); press(false);
+            if (proc.getCurrentProgram() != n % 12) fail("mood: key " + juce::String(n));
+        }
+        proc.setCurrentProgram(11); press(true); press(false);
+        if (proc.getCurrentProgram() != 0 || proc.mood.load()) fail("mood: a click is the next instrument");
+        {   /* and it is heard, live (not only written on the glass): the same key before and after the click */
+            HeulsuseProcessor live; live.prepareToPlay(48000, 480);
+            auto listen = [&] {
+                std::vector<double> o; m.addEvent(juce::MidiMessage::allSoundOff(1), 0); for (int i = 0; i < 600; i++, m.clear()) live.processBlock(b, m);
+                m.addEvent(juce::MidiMessage::noteOn(1, 48, (juce::uint8)100), 0);
+                for (int i = 0; i < 150; i++) { live.processBlock(b, m); m.clear(); for (int k = 0; k < 480; k++) o.push_back(b.getSample(0, k)); }
+                m.addEvent(juce::MidiMessage::noteOff(1, 48), 0); live.processBlock(b, m); m.clear(); return o;
+            };
+            auto wait = [&] { for (int i = 0; i < 150; i++) { live.processBlock(b, m); juce::Thread::sleep(20); } };
+            wait(); auto was = listen();
+            for (int i = 1; i <= heul::NPRESETS; i++) {
+                live.setCurrentProgram(i % heul::NPRESETS); wait(); auto is = listen(); double d = 0, e = 0, f = 0;
+                for (size_t k = 0; k < is.size(); k++) { d += (is[k] - was[k]) * (is[k] - was[k]); e += was[k] * was[k]; f += is[k] * is[k]; }
+                if (f < 1e-3 || d < 0.2 * e) fail("mood: not heard, instrument " + juce::String(i % heul::NPRESETS));
+                was = is;
+            }
+        }
+        proc.setCurrentProgram(preset);
         /* the state comes back as it was */
         proc.setValue(hs::SINK, 0.37f);
         juce::MemoryBlock mb; proc.getStateInformation(mb);

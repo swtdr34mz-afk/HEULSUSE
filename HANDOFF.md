@@ -39,7 +39,7 @@ DEEP (Schalter, ab Werk an, `Engine::tidy`): tiefe Akkorde aufräumen – nur de
 Knirschen (22.12.): kam von Obertönen im Gleichtakt (Impulse), Chor/Orchester eine Oktave tiefer, Lautstärke-Regelung, die tiefen Wellen folgte,
 und Sprüngen in DEEP. Test `crackles` in hs_engine_test (über 3 kHz, 14 dB über der Umgebung) fängt das jetzt ab.
 **Offen:** Rückmeldungen.
-MOOD: Taste drücken, dann eine Taste ab C3 = Preset 1–19.
+MOOD: Klick = nächstes Instrument; halten und eine Taste spielen = C bis H sind die 12 Instrumente, in jeder Oktave.
 
 HEULSUSE ist ein melancholischer Sample-Synth *in the spirit of* FRAKnoise Melancholytron (Allard Krijger, Superbooth 2025/2026, 825 € mit Tastatur / 625 € Desktop „No-Keybed Construct“).
 

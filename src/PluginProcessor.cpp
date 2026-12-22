@@ -65,13 +65,11 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
     if (m.isNoteOn()) {
         int n = m.getNoteNumber();
         if (mood.load()) {
-            /* MOOD: the key chooses the preset (from C3 upwards) */
-            int idx = ((n - 48) % 24 + 24) % 24;
-            if (idx < heul::NPRESETS) {
-                auto *pr = params[PRESET];
-                float v = pr->convertTo0to1((float)idx);
-                juce::MessageManager::callAsync([pr, v] { pr->setValueNotifyingHost(v); });
-            }
+            /* MOOD held: the key chooses the preset, twelve keys for twelve of them, the same in every octave */
+            static_assert(heul::NPRESETS == 12, "MOOD: a preset for every key of an octave");
+            auto *pr = params[PRESET];
+            float v = pr->convertTo0to1((float)(n % heul::NPRESETS));
+            juce::MessageManager::callAsync([pr, v] { pr->setValueNotifyingHost(v); });
             mood = false;
             return;
         }
