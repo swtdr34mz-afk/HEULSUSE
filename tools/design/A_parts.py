@@ -84,7 +84,7 @@ def RENDER():
     for o in caps: o.rotation_euler[2]=0       # (their shadows belong to the panel's picture; the sprites cover the caps)
     # the panel, nothing on it that moves
     region(-7.5,-4.1,7.5,-.6); sc.cycles.samples=64; go(O+'lower.png')
-    lever.rotation_euler[0]=-math.radians(27); region(6.05,-3.20,7.05,-2.40); sc.cycles.samples=128; go(O+'deep.png'); lever.rotation_euler[0]=math.radians(27)
+    lever.rotation_euler[0]=-math.radians(27); region(6.05,-3.25,7.05,-2.40); sc.cycles.samples=128; go(O+'deep.png'); lever.rotation_euler[0]=math.radians(27)
     # the fader's cap with its own shadow, on nothing
     for o in fcap: o.hide_render=False
     for o in sc.objects:

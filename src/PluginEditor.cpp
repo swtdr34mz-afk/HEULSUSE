@@ -20,7 +20,7 @@ constexpr float KNOB_X[8] = { 315, 439, 563, 687, 827, 951, 1075, 1199 }, KNOB_Y
 const int KNOB_PARAM[8] = { hs::SINK, hs::WOBBLE, hs::ARRIVE, hs::STAY, hs::REVERB, hs::CHORUS, hs::DST, hs::DROWN };
 constexpr int FADER_X = 145, FADER_TOP = 535;
 const IRect WINDOW(102, 85, 1296, 366);
-const P2 ALT_DOWN(1321, 580), ALT_UP(1409, 580), MOOD_AT(1330, 695), DEEP_AT(1405, 690), PULSE_AT(1365, 580);
+const P2 ALT_DOWN(1321, 580), ALT_UP(1409, 580), MOOD_AT(1330, 695), DEEP_AT(1405, 692), PULSE_AT(1365, 580);
 constexpr float BASE_Y = 788;               /* the wordmark's line: the ?, the Ko-fi button and the maker's tag sit on it */
 const Colour INK(0xffd3d9e0), AMBER(0xffffa24a);
 juce::Image picture(const char *data, int size) { return juce::ImageFileFormat::loadFrom(data, (size_t)size); }
@@ -173,7 +173,7 @@ void Switch::paint(juce::Graphics &g)
     auto r = getLocalBounds().toFloat();
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     if (panel.proc.value(hs::DEEP) > 0.5f) g.drawImage(panel.art->deep, r, juce::RectanglePlacement::stretchToFit);
-    if (panel.learning(hs::DEEP)) { juce::Path o; o.addEllipse(r.withSizeKeepingCentre(62, 62).translated(0, 5)); waiting(g, o, panel.breath); }
+    if (panel.learning(hs::DEEP)) { juce::Path o; o.addEllipse(r.withSizeKeepingCentre(62, 62).translated(0, 2)); waiting(g, o, panel.breath); }
 }
 void Switch::mouseDown(const juce::MouseEvent &e)
 {
@@ -397,7 +397,7 @@ Panel::Panel(HeulsuseProcessor &p)
     }
     closer.setBounds(FADER_X - 50, FADER_TOP - Fader::CAP_H / 2, 100, Fader::TRAVEL + Fader::CAP_H); addAndMakeVisible(closer);
     auto at = [this](juce::Component &c, P2 o, int w, int h) { c.setBounds((int)o.x - w / 2, (int)o.y - h / 2, w, h); addAndMakeVisible(c); };
-    at(altDown, ALT_DOWN, 64, 64); at(altUp, ALT_UP, 64, 64); at(mood, MOOD_AT, 64, 64); at(deep, DEEP_AT, 100, 80); at(pulse, PULSE_AT, 100, 80);
+    at(altDown, ALT_DOWN, 64, 64); at(altUp, ALT_UP, 64, 64); at(mood, MOOD_AT, 64, 64); at(deep, DEEP_AT, 100, 85); at(pulse, PULSE_AT, 100, 80);
     for (int i = 0; i < hs::NPARAM; i++) drawn[i] = proc.value(i);
     window.write(heul::PRESETS[(int)drawn[hs::PRESET]].name, true);
     seenNotes = proc.notes.load();
