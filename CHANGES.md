@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
 ## 2.3
 - GAIN is a tape saturation now, and you can hear it: warmer and fuller down low all the way up, with a light, soft drive at the very end. Not a distortion, that is what DST is for.

@@ -7,6 +7,7 @@
 #include "TipsText.h"
 #include "WindowSize.h"
 #include <cmath>
+#include "../common/SwtdPicture.h"
 
 using namespace hs_ui;
 using juce::Colour;
@@ -25,7 +26,7 @@ const IRect WINDOW(102, 85, 1136, 366);
 const P2 ALT_DOWN(1321, 580), ALT_UP(1409, 580), MOOD_AT(1330, 695), DEEP_AT(1405, 692), PULSE_AT(1365, 580);
 constexpr float BASE_Y = 788;               /* the wordmark's line: the ?, the Ko-fi button and the maker's tag sit on it */
 const Colour INK(0xffd3d9e0), AMBER(0xffffa24a);
-juce::Image picture(const char *data, int size) { return juce::ImageFileFormat::loadFrom(data, (size_t)size); }
+juce::Image picture(const char *data, int size) { return swtd::soft(juce::ImageFileFormat::loadFrom(data, (size_t)size)); }
 }
 
 Art::Art()
