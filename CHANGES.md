@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 2.4
 - Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
 ## 2.3
