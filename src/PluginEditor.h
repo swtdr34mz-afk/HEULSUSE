@@ -7,6 +7,7 @@
 #include "PluginProcessor.h"
 #include "SwtdHelp.h"
 #include <memory>
+#include "../common/SwtdPicture.h"
 
 namespace hs_ui {
 
@@ -173,5 +174,6 @@ private:
     HeulsuseProcessor &proc;
     swtd::HelpButton help { "heulsuse" };
     std::unique_ptr<swtd::Tips> tips;
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HeulsuseEditor)
 };
