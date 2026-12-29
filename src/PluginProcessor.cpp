@@ -90,7 +90,7 @@ void HeulsuseProcessor::handle(const juce::MidiMessage &m)
         engine.c.bend = juce::jlimit(-1.0f, 1.0f, ((float)m.getPitchWheelValue() - 8192.0f) / 8192.0f);
     } else if (m.isSustainPedalOn()) {
         sustain = true;
-    } else if (m.isSustainPedalOff()) {
+    } else if (m.isSustainPedalOff() || m.isResetAllControllers()) {
         sustain = false;
         for (int n : sustained) engine.noteOff(n);
         sustained.clear();
